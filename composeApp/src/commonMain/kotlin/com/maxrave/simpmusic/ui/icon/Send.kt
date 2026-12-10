@@ -25,30 +25,23 @@ val SimpIcons.Send: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(4.4f, 19.43f)
-            quadTo(3.9f, 19.63f, 3.45f, 19.34f)
-            reflectiveQuadTo(3f, 18.5f)
-            verticalLineTo(14f)
-            lineToRelative(8f, -2f)
-            lineTo(3f, 10f)
-            verticalLineTo(5.5f)
-            quadTo(3f, 4.95f, 3.45f, 4.66f)
-            quadTo(3.9f, 4.38f, 4.4f, 4.57f)
-            lineToRelative(15.4f, 6.5f)
-            quadToRelative(0.63f, 0.28f, 0.63f, 0.93f)
-            reflectiveQuadTo(19.8f, 12.93f)
-            lineTo(4.4f, 19.43f)
+            moveTo(19.5f, 4.5f)
+            lineTo(14f, 19.5f)
+            lineTo(10.8f, 13.2f)
+            lineTo(4.5f, 10f)
             close()
+            moveTo(10.8f, 13.2f)
+            lineTo(19.5f, 4.5f)
           }
         }
         .buildSimpIcon()
