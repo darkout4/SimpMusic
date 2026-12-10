@@ -10,14 +10,14 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("CheckReturnValue")
-val SimpIcons.CloudOff: ImageVector
+val SimpIcons.CommentOutline: ImageVector
   get() {
-    if (_CloudOff != null) {
-      return _CloudOff!!
+    if (_CommentOutline != null) {
+      return _CommentOutline!!
     }
-    _CloudOff =
+    _CommentOutline =
       ImageVector.Builder(
-          name = "CloudOff",
+          name = "CommentOutline",
           defaultWidth = 24.dp,
           defaultHeight = 24.dp,
           viewportWidth = 24f,
@@ -35,20 +35,25 @@ val SimpIcons.CloudOff: ImageVector
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(7.2f, 17.5f)
-            curveTo(4.6f, 17.5f, 3.5f, 15.4f, 3.8f, 13.2f)
-            curveTo(4f, 11.3f, 5.6f, 10f, 7.4f, 10f)
-            curveTo(8.2f, 7.2f, 11.2f, 6f, 13.8f, 7f)
-            curveTo(15.7f, 7.7f, 16.9f, 9.4f, 17.1f, 11.2f)
-            curveTo(19.2f, 11.4f, 20.5f, 13f, 20.3f, 15f)
-            curveTo(20.1f, 16.6f, 18.8f, 17.5f, 17.2f, 17.5f)
+            moveTo(6f, 4.5f)
+            lineTo(18f, 4.5f)
+            quadTo(20f, 4.5f, 20f, 6.5f)
+            lineTo(20f, 14.5f)
+            quadTo(20f, 16.5f, 18f, 16.5f)
+            lineTo(8f, 16.5f)
+            lineTo(4.5f, 19.5f)
+            quadTo(4f, 19.9f, 4f, 19.2f)
+            lineTo(4f, 6.5f)
+            quadTo(4f, 4.5f, 6f, 4.5f)
             close()
-            moveTo(4.5f, 4.5f)
-            lineTo(19.5f, 19.5f)
+            moveTo(8f, 9f)
+            lineTo(16f, 9f)
+            moveTo(8f, 12.2f)
+            lineTo(13.5f, 12.2f)
           }
         }
         .buildSimpIcon()
-    return _CloudOff!!
+    return _CommentOutline!!
   }
 
-private var _CloudOff: ImageVector? = null
+private var _CommentOutline: ImageVector? = null
