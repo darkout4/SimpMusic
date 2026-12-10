@@ -1744,3 +1744,122 @@ fun MoodAndGenresContentItem(
         }
     }
 }
+/**
+ * Grelha 2 colunas × 3 linhas estilo Spotify no topo do ecrã inicial.
+ */
+@Composable
+fun SpotifyQuickAccessGrid(
+    items: List<Content>,
+    navController: NavController,
+    viewModel: BaseViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val displayItems = items.take(6)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val chunked = displayItems.chunked(2)
+        chunked.forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowItems.forEach { item ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        SpotifyQuickCard(
+                            temp = item,
+                            navController = navController,
+                            viewModel = viewModel,
+                        )
+                    }
+                }
+                if (rowItems.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SpotifyQuickCard(
+    temp: Content,
+    navController: NavController,
+    viewModel: BaseViewModel,
+) {
+    val thumb = temp.thumbnails.lastOrNull()?.url
+    val (hoverModifier, _) = rememberCardHover(enabled = true)
+
+    val onClick: () -> Unit = {
+        val playlistId = temp.playlistId
+        val browseId = temp.browseId
+        if (!temp.videoId.isNullOrEmpty()) {
+            temp.playRadio(viewModel)
+        } else if (playlistId != null) {
+            if (playlistId.startsWith("UC")) {
+                navController.navigate(ArtistDestination(channelId = playlistId))
+            } else {
+                navController.navigate(PlaylistDestination(playlistId = playlistId))
+            }
+        } else if (browseId != null) {
+            if (browseId.startsWith("UC")) {
+                navController.navigate(ArtistDestination(channelId = browseId))
+            } else if (browseId.startsWith("MPSP")) {
+                navController.navigate(PodcastDestination(podcastId = browseId))
+            } else {
+                navController.navigate(AlbumDestination(browseId = browseId))
+            }
+        } else {
+            temp.playRadio(viewModel)
+        }
+    }
+
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .then(hoverModifier)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color(0xFF282828))
+                .clickable(onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                model =
+                    ImageRequest
+                        .Builder(LocalPlatformContext.current)
+                        .data(thumb)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .diskCacheKey(thumb)
+                        .crossfade(300)
+                        .build(),
+                placeholder = rememberHolderPainter(),
+                error = rememberHolderPainter(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)),
+            )
+            Text(
+                text = temp.title,
+                style = typo().titleSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+            )
+        }
+    }
+}
