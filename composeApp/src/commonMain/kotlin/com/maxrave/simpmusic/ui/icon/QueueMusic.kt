@@ -25,6 +25,24 @@ val SimpIcons.QueueMusic: ImageVector
         )
         .apply {
           path(
+            fill = null,
+            fillAlpha = 1f,
+            stroke = SolidColor(Color.Black),
+            strokeAlpha = 1f,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(4f, 6.5f)
+            lineTo(19f, 6.5f)
+            moveTo(4f, 11.5f)
+            lineTo(19f, 11.5f)
+            moveTo(4f, 16.5f)
+            lineTo(11f, 16.5f)
+          }
+          path(
             fill = SolidColor(Color.Black),
             fillAlpha = 1f,
             stroke = null,
@@ -35,61 +53,12 @@ val SimpIcons.QueueMusic: ImageVector
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(16f, 20f)
-            quadToRelative(-1.25f, 0f, -2.13f, -0.88f)
-            reflectiveQuadTo(13f, 17f)
-            reflectiveQuadToRelative(0.88f, -2.13f)
-            reflectiveQuadTo(16f, 14f)
-            quadToRelative(0.28f, 0f, 0.53f, 0.04f)
-            reflectiveQuadTo(17f, 14.2f)
-            verticalLineTo(7f)
-            quadTo(17f, 6.57f, 17.29f, 6.29f)
-            reflectiveQuadTo(18f, 6f)
-            horizontalLineToRelative(3f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(22f, 7f)
-            reflectiveQuadTo(21.71f, 7.71f)
-            reflectiveQuadTo(21f, 8f)
-            horizontalLineTo(19f)
-            verticalLineToRelative(9f)
-            quadToRelative(0f, 1.25f, -0.88f, 2.13f)
-            reflectiveQuadTo(16f, 20f)
-            close()
-            moveTo(4f, 16f)
-            quadTo(3.58f, 16f, 3.29f, 15.71f)
-            reflectiveQuadTo(3f, 15f)
-            reflectiveQuadTo(3.29f, 14.29f)
-            reflectiveQuadTo(4f, 14f)
-            horizontalLineToRelative(6f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(11f, 15f)
-            reflectiveQuadToRelative(-0.29f, 0.71f)
-            reflectiveQuadTo(10f, 16f)
-            horizontalLineTo(4f)
-            close()
-            moveTo(4f, 12f)
-            quadTo(3.58f, 12f, 3.29f, 11.71f)
-            quadTo(3f, 11.43f, 3f, 11f)
-            reflectiveQuadTo(3.29f, 10.29f)
-            reflectiveQuadTo(4f, 10f)
-            horizontalLineTo(14f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(15f, 11f)
-            reflectiveQuadToRelative(-0.29f, 0.71f)
-            reflectiveQuadTo(14f, 12f)
-            horizontalLineTo(4f)
-            close()
-            moveTo(4f, 8f)
-            quadTo(3.58f, 8f, 3.29f, 7.71f)
-            quadTo(3f, 7.43f, 3f, 7f)
-            reflectiveQuadTo(3.29f, 6.29f)
-            reflectiveQuadTo(4f, 6f)
-            horizontalLineTo(14f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(15f, 7f)
-            reflectiveQuadTo(14.71f, 7.71f)
-            reflectiveQuadTo(14f, 8f)
-            horizontalLineTo(4f)
+            moveTo(14f, 14f)
+            quadTo(14f, 13.5f, 14.43f, 13.77f)
+            lineTo(19.07f, 16.23f)
+            quadTo(19.5f, 16.5f, 19.07f, 16.77f)
+            lineTo(14.43f, 19.23f)
+            quadTo(14f, 19.5f, 14f, 19f)
             close()
           }
         }
