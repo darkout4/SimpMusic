@@ -25,51 +25,41 @@ val SimpIcons.Headphones: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(7f, 21f)
-            horizontalLineTo(5f)
-            quadTo(4.18f, 21f, 3.59f, 20.41f)
-            reflectiveQuadTo(3f, 19f)
-            verticalLineTo(12f)
-            quadTo(3f, 10.13f, 3.71f, 8.49f)
-            reflectiveQuadTo(5.64f, 5.64f)
-            quadTo(6.85f, 4.42f, 8.49f, 3.71f)
-            reflectiveQuadTo(12f, 3f)
-            reflectiveQuadToRelative(3.51f, 0.71f)
-            reflectiveQuadToRelative(2.85f, 1.93f)
-            reflectiveQuadToRelative(1.93f, 2.85f)
-            reflectiveQuadTo(21f, 12f)
-            verticalLineToRelative(7f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            reflectiveQuadTo(19f, 21f)
-            horizontalLineTo(17f)
-            quadToRelative(-0.82f, 0f, -1.41f, -0.59f)
-            reflectiveQuadTo(15f, 19f)
-            verticalLineTo(15f)
-            quadToRelative(0f, -0.83f, 0.59f, -1.41f)
-            reflectiveQuadTo(17f, 13f)
-            horizontalLineToRelative(2f)
-            verticalLineTo(12f)
-            quadTo(19f, 9.07f, 16.96f, 7.04f)
-            reflectiveQuadTo(12f, 5f)
-            quadTo(9.08f, 5f, 7.04f, 7.04f)
-            reflectiveQuadTo(5f, 12f)
-            verticalLineToRelative(1f)
-            horizontalLineTo(7f)
-            quadToRelative(0.83f, 0f, 1.41f, 0.59f)
-            quadTo(9f, 14.18f, 9f, 15f)
-            verticalLineToRelative(4f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            quadTo(7.83f, 21f, 7f, 21f)
+            // Arco
+            moveTo(4f, 15.5f)
+            lineTo(4f, 12f)
+            curveTo(4f, 7.58f, 7.58f, 4f, 12f, 4f)
+            curveTo(16.42f, 4f, 20f, 7.58f, 20f, 12f)
+            lineTo(20f, 15.5f)
+            // Auscultador esquerdo
+            moveTo(4f, 15f)
+            quadTo(4f, 13.5f, 5.5f, 13.5f)
+            lineTo(6.5f, 13.5f)
+            quadTo(8f, 13.5f, 8f, 15f)
+            lineTo(8f, 18f)
+            quadTo(8f, 19.5f, 6.5f, 19.5f)
+            lineTo(5.5f, 19.5f)
+            quadTo(4f, 19.5f, 4f, 18f)
+            close()
+            // Auscultador direito
+            moveTo(16f, 15f)
+            quadTo(16f, 13.5f, 17.5f, 13.5f)
+            lineTo(18.5f, 13.5f)
+            quadTo(20f, 13.5f, 20f, 15f)
+            lineTo(20f, 18f)
+            quadTo(20f, 19.5f, 18.5f, 19.5f)
+            lineTo(17.5f, 19.5f)
+            quadTo(16f, 19.5f, 16f, 18f)
             close()
           }
         }
