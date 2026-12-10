@@ -25,71 +25,34 @@ val SimpIcons.MovieOff: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(4f, 20f)
-            quadTo(3.18f, 20f, 2.59f, 19.41f)
-            reflectiveQuadTo(2f, 18f)
-            verticalLineTo(6f)
-            quadTo(2f, 5.18f, 2.59f, 4.59f)
-            reflectiveQuadTo(4f, 4f)
-            lineToRelative(6f, 6f)
-            horizontalLineTo(4f)
-            verticalLineToRelative(8f)
-            horizontalLineTo(18f)
-            lineToRelative(2f, 2f)
-            horizontalLineTo(4f)
+            moveTo(6f, 5f)
+            lineTo(18f, 5f)
+            quadTo(20f, 5f, 20f, 7f)
+            lineTo(20f, 17f)
+            quadTo(20f, 19f, 18f, 19f)
+            lineTo(6f, 19f)
+            quadTo(4f, 19f, 4f, 17f)
+            lineTo(4f, 7f)
+            quadTo(4f, 5f, 6f, 5f)
             close()
-            moveTo(21.78f, 18.9f)
-            lineTo(20f, 17.13f)
-            verticalLineTo(10f)
-            horizontalLineTo(12.85f)
-            lineToRelative(-6f, -6f)
-            horizontalLineTo(8.58f)
-            lineToRelative(1.65f, 3.27f)
-            quadToRelative(0.17f, 0.35f, 0.5f, 0.54f)
-            reflectiveQuadTo(11.43f, 8f)
-            quadToRelative(0.75f, 0f, 1.14f, -0.63f)
-            reflectiveQuadTo(12.6f, 6.07f)
-            lineTo(11.58f, 4f)
-            horizontalLineTo(14f)
-            lineToRelative(1.63f, 3.25f)
-            quadTo(15.8f, 7.6f, 16.13f, 7.8f)
-            reflectiveQuadTo(16.83f, 8f)
-            quadToRelative(0.75f, 0f, 1.15f, -0.64f)
-            quadToRelative(0.4f, -0.64f, 0.05f, -1.31f)
-            lineTo(17f, 4f)
-            horizontalLineToRelative(3f)
-            quadToRelative(0.83f, 0f, 1.41f, 0.59f)
-            quadTo(22f, 5.18f, 22f, 6f)
-            verticalLineTo(18f)
-            quadToRelative(0f, 0.25f, -0.05f, 0.48f)
-            reflectiveQuadTo(21.78f, 18.9f)
-            close()
-            moveToRelative(-2.7f, 3f)
-            lineTo(2.08f, 4.93f)
-            quadTo(1.78f, 4.63f, 1.78f, 4.21f)
-            reflectiveQuadTo(2.08f, 3.5f)
-            reflectiveQuadTo(2.79f, 3.2f)
-            reflectiveQuadTo(3.5f, 3.5f)
-            lineToRelative(17f, 17f)
-            quadToRelative(0.3f, 0.3f, 0.3f, 0.7f)
-            reflectiveQuadToRelative(-0.3f, 0.7f)
-            reflectiveQuadToRelative(-0.71f, 0.3f)
-            reflectiveQuadTo(19.08f, 21.9f)
-            close()
-            moveTo(11.15f, 14f)
-            close()
-            moveToRelative(5.28f, -0.45f)
-            close()
+            moveTo(4f, 9f)
+            lineTo(20f, 9f)
+            moveTo(9.5f, 5f)
+            lineTo(8f, 9f)
+            moveTo(15f, 5f)
+            lineTo(13.5f, 9f)
+            moveTo(4.5f, 4.5f)
+            lineTo(19.5f, 19.5f)
           }
         }
         .buildSimpIcon()
