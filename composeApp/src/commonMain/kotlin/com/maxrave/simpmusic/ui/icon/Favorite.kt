@@ -35,25 +35,11 @@ val SimpIcons.Favorite: ImageVector
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(11.29f, 20.2f)
-            quadTo(10.93f, 20.08f, 10.65f, 19.8f)
-            lineTo(8.93f, 18.23f)
-            quadTo(6.28f, 15.8f, 4.14f, 13.41f)
-            quadTo(2f, 11.02f, 2f, 8.15f)
-            quadTo(2f, 5.8f, 3.58f, 4.22f)
-            reflectiveQuadTo(7.5f, 2.65f)
-            quadToRelative(1.33f, 0f, 2.5f, 0.56f)
-            reflectiveQuadToRelative(2f, 1.54f)
-            quadTo(12.83f, 3.77f, 14f, 3.21f)
-            reflectiveQuadTo(16.5f, 2.65f)
-            quadToRelative(2.35f, 0f, 3.93f, 1.57f)
-            reflectiveQuadTo(22f, 8.15f)
-            quadToRelative(0f, 2.88f, -2.13f, 5.28f)
-            reflectiveQuadToRelative(-4.82f, 4.83f)
-            lineToRelative(-1.7f, 1.55f)
-            quadToRelative(-0.28f, 0.27f, -0.64f, 0.4f)
-            reflectiveQuadTo(12f, 20.33f)
-            reflectiveQuadTo(11.29f, 20.2f)
+            moveTo(12f, 6.8f)
+            curveTo(14.5f, 3.6f, 20.5f, 4.5f, 20.5f, 9.2f)
+            curveTo(20.5f, 13.5f, 15.8f, 16.6f, 12f, 19.6f)
+            curveTo(8.2f, 16.6f, 3.5f, 13.5f, 3.5f, 9.2f)
+            curveTo(3.5f, 4.5f, 9.5f, 3.6f, 12f, 6.8f)
             close()
           }
         }
