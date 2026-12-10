@@ -35,27 +35,27 @@ val SimpIcons.MusicNote: ImageVector
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(7.18f, 19.83f)
-            quadTo(6f, 18.65f, 6f, 17f)
-            reflectiveQuadTo(7.18f, 14.18f)
-            reflectiveQuadTo(10f, 13f)
-            quadToRelative(0.58f, 0f, 1.06f, 0.14f)
-            reflectiveQuadTo(12f, 13.55f)
-            verticalLineTo(4f)
-            quadTo(12f, 3.57f, 12.29f, 3.29f)
-            reflectiveQuadTo(13f, 3f)
-            horizontalLineToRelative(4f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(18f, 4f)
-            verticalLineTo(6f)
-            quadToRelative(0f, 0.43f, -0.29f, 0.71f)
-            reflectiveQuadTo(17f, 7f)
-            horizontalLineTo(14f)
-            verticalLineTo(17f)
-            quadToRelative(0f, 1.65f, -1.17f, 2.82f)
-            reflectiveQuadTo(10f, 21f)
-            reflectiveQuadTo(7.18f, 19.83f)
+            moveTo(9.5f, 14f)
+            curveTo(11.27f, 14f, 12.7f, 15.43f, 12.7f, 17.2f)
+            curveTo(12.7f, 18.97f, 11.27f, 20.4f, 9.5f, 20.4f)
+            curveTo(7.73f, 20.4f, 6.3f, 18.97f, 6.3f, 17.2f)
+            curveTo(6.3f, 15.43f, 7.73f, 14f, 9.5f, 14f)
             close()
+          }
+          path(
+            fill = null,
+            fillAlpha = 1f,
+            stroke = SolidColor(Color.Black),
+            strokeAlpha = 1f,
+            strokeLineWidth = 1.9f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(11.75f, 17.2f)
+            lineTo(11.75f, 4.6f)
+            curveTo(13.5f, 4.8f, 16.5f, 6f, 17.5f, 8.8f)
           }
         }
         .buildSimpIcon()
