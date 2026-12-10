@@ -565,10 +565,13 @@ fun App(
         titleMarquee = titleMarquee,
         systemFont = systemFont,
     ) {
+        // Bloqueio desativado para permitir builds modificadas
+        /*
         if (!isOfficialBuild) {
             UnofficialBuildScreen()
             return@AppTheme
         }
+        */
         // Read inside AppTheme so MaterialTheme reflects the resolved scheme.
         val isLightScheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
