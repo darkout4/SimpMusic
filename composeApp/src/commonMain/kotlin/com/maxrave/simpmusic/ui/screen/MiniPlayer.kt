@@ -1,7 +1,6 @@
 package com.maxrave.simpmusic.ui.screen
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -430,7 +429,7 @@ fun MiniPlayer(
                                                     ).focusable(),
                                         )
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            AnimatedVisibility(visible = songEntity?.isExplicit == true) {
+                                            androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
                                                 ExplicitBadge(
                                                     modifier =
                                                         Modifier
@@ -655,7 +654,7 @@ fun MiniPlayer(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                            AnimatedVisibility(
+                            androidx.compose.animation.AnimatedVisibility(
                                 visible = isArtworkHovered,
                                 enter = fadeIn(),
                                 exit = fadeOut(),
@@ -704,7 +703,7 @@ fun MiniPlayer(
                                         ).focusable(),
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AnimatedVisibility(visible = songEntity?.isExplicit == true) {
+                                androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
                                     ExplicitBadge(
                                         modifier =
                                             Modifier
@@ -720,7 +719,7 @@ fun MiniPlayer(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                AnimatedVisibility(
+                                androidx.compose.animation.AnimatedVisibility(
                                     visible = timelineState.isCrossfading,
                                     enter = fadeIn(),
                                     exit = fadeOut(),
