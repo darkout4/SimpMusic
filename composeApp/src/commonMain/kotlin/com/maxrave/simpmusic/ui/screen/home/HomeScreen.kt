@@ -91,6 +91,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,7 +108,6 @@ import com.kmpalette.rememberDominantColorState
 import com.maxrave.common.CHART_SUPPORTED_COUNTRY
 import com.maxrave.common.Config
 import com.maxrave.domain.data.model.browse.album.Track
-import com.maxrave.domain.utils.Telemetry
 import com.maxrave.domain.data.model.home.HomeItem
 import com.maxrave.domain.data.model.home.chart.Chart
 import com.maxrave.domain.data.model.intent.GenericIntent
@@ -116,6 +116,7 @@ import com.maxrave.domain.extension.now
 import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
+import com.maxrave.domain.utils.Telemetry
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.domain.utils.toTrack
 import com.maxrave.logger.Logger
@@ -159,6 +160,7 @@ import com.maxrave.simpmusic.ui.component.QuickPicksItem
 import com.maxrave.simpmusic.ui.component.ReviewDialog
 import com.maxrave.simpmusic.ui.component.SectionHeaderButton
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
+import com.maxrave.simpmusic.ui.component.SpotifyQuickAccessGrid
 import com.maxrave.simpmusic.ui.component.homeCardAspectRatio
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Notifications
@@ -170,8 +172,8 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.NotificationDestinat
 import com.maxrave.simpmusic.ui.navigation.destination.home.SettingsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
-import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
+import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.LoginDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
@@ -205,7 +207,6 @@ import io.ktor.http.Url
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -242,19 +243,11 @@ import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.what_is_best_choice_today
 import simpmusic.composeapp.generated.resources.workout
 
-// DataStore key for blog-promo one-shot dialog. Bump the suffix (v2, v3, …) to re-promote.
 private const val BLOG_PROMO_KEY = "blog_promo_v1_seen"
-
-// Launch banner timing: how long Home's own launch dialogs get to settle, and how long the screen must
-// stay free of other dialogs before the banner draws.
 private const val PROMO_SETTLE_MS = 1_000L
 private const val PROMO_CLEAR_MS = 400L
-
-// The height the first item lost with the old app bar (64dp + the 50dp chip row, now one 56dp row) and
-// the Welcome back row (81dp), which Home's top glow still has to cover.
 private val HomeGlowOverflow = 140.dp
 
-// The moods behind the Mood chip, each with the Home params it loads.
 private val homeMoods =
     listOf(
         Res.string.relax to HOME_PARAMS_RELAX,
@@ -274,10 +267,8 @@ private val homeMoods =
 @Composable
 fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
-    viewModel: HomeViewModel =
-        koinViewModel(),
-    sharedViewModel: SharedViewModel =
-        koinInject(),
+    viewModel: HomeViewModel = koinViewModel(),
+    sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -285,9 +276,7 @@ fun HomeScreen(
     val isScrollingUp by scrollState.isScrollingUp()
     val accountInfo by viewModel.accountInfo.collectAsStateWithLifecycle()
     val homeData by viewModel.homeItemList.collectAsStateWithLifecycle()
-    // Any shelf YouTube heads with the listener's own avatar over its title (Listen again is one of
-    // several). Home's header already shows the avatar, so those shelves drop it and keep their name
-    // and title. Matched on the name rather than on any shelf title, the way the old Welcome back row did.
+
     val homeShelves =
         remember(homeData, accountInfo) {
             val accountName = accountInfo?.first
@@ -318,25 +307,14 @@ fun HomeScreen(
     val openAppTime by sharedViewModel.openAppTime.collectAsStateWithLifecycle()
     val shareLyricsPermissions by sharedViewModel.shareSavedLyrics.collectAsStateWithLifecycle()
 
-    // Launch banner inputs. App.kt's own dialogs, its Now Playing sheet and whether the user has
-    // started using the app come down from App.kt; Home's dialogs are read where the banner is drawn.
     val appDialogOpen = LocalAppDialogOpen.current
     val nowPlayingOpen = LocalNowPlayingOpen.current
     val userStarted by rememberUpdatedState(LocalUserStarted.current)
-    // Home's own lifecycle: RESUMED only while it is the screen in front (not mid-transition to another
-    // tab, not behind a system prompt). On Desktop STARTED means its window is showing.
     val homeLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    // The language part of the BCP 47 tag: Android's Locale.language still reports the legacy "in"
-    // for Indonesian and "iw" for Hebrew, while the config is keyed "id" and "he".
     val language = Locale.current.toLanguageTag().substringBefore('-')
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val isLightTheme = backgroundColor.luminance() > 0.5f
-    // What is ACTUALLY painted behind this screen. The desktop shell wraps content in a rounded
-    // panel (App.kt: surfaceContainer on light, desktopPanelDark on dark) — deliberately not
-    // colorScheme.background — so a gradient tail aimed at colorScheme.background ends on the
-    // wrong colour and draws a seam where the first item stops. Same light check as App.kt's
-    // isLightScheme.
     val pageBackground =
         if (getPlatform() == Platform.Desktop) {
             if (isLightTheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
@@ -348,9 +326,6 @@ fun HomeScreen(
     }
     val animatedColor by animateColorAsState(topHeaderColor, tween(500))
     val mainHomeThumbnail by viewModel.mainHomeThumbnail.collectAsStateWithLifecycle()
-    // YouTube's Home backdrop, drawn over the tint taken from the first card's artwork. A response
-    // that carries none keeps the tint alone, and a failed load drops the image and its scrim,
-    // leaving the tint as it was.
     val headerImage by viewModel.homeBackground.collectAsStateWithLifecycle()
     var headerImageFailed by remember(headerImage) { mutableStateOf(false) }
     val networkLoader = rememberNetworkLoader(HttpClient(CIO))
@@ -369,8 +344,6 @@ fun HomeScreen(
 
     LaunchedEffect(dominantColorState, isLightTheme) {
         snapshotFlow { dominantColorState.color }.collect {
-            // Light theme: pull the artwork color toward white for a soft pastel header;
-            // dark theme keeps the original darkened tone.
             topHeaderColor = if (isLightTheme) lerp(it, Color.White, 0.85f) else it.rgbFactor(0.3f)
         }
     }
@@ -387,14 +360,12 @@ fun HomeScreen(
     var showFootgunsDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    // Decided once per launch (saveable, so a rotation does not count as a new launch).
     var promoLaunchDecided by rememberSaveable {
         mutableStateOf(false)
     }
     var promoBanner by remember {
         mutableStateOf<PromoBannerData?>(null)
     }
-    // The banner that has gone a moment with nothing keeping it off screen; see where it is drawn.
     var promoClearFor by remember {
         mutableStateOf<PromoBannerData?>(null)
     }
@@ -406,14 +377,10 @@ fun HomeScreen(
     var moodExpanded by rememberSaveable {
         mutableStateOf(false)
     }
-    // Derived, so scrolling recomposes only when the page reaches or leaves its very top.
     val atTop by remember {
         derivedStateOf { scrollState.firstVisibleItemIndex == 0 && scrollState.firstVisibleItemScrollOffset == 0 }
     }
-    val hazeState =
-        rememberHazeState()
-    // The floating chip row refracts the page scrolling under it, so the page is the glass source and
-    // the row its sibling (nesting the row inside the source is the RuntimeShader feedback loop).
+    val hazeState = rememberHazeState()
     val chipBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
 
     LaunchedEffect(scrollState) {
@@ -460,7 +427,6 @@ fun HomeScreen(
         } else if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
             showRequestShareLyricsPermissions = true
         } else if (openAppTime == 5) {
-            // Blog promo: one-shot after 5 app opens, bump key suffix to re-promote later
             if (sharedViewModel.getString(BLOG_PROMO_KEY) != "true") {
                 showBlogPromoDialog = true
             }
@@ -468,8 +434,6 @@ fun HomeScreen(
             openAppTime <= 46 &&
             sharedViewModel.getString(FOOTGUNS_STAR_KEY) != "true"
         ) {
-            // kotlin-footguns star prompt: 6, 16, 26, 36, 46 - one open after each review milestone,
-            // and clear of the share-lyrics (15, 45) and blog-promo (5) milestones
             showFootgunsDialog = true
         } else {
             showReviewDialog = false
@@ -501,15 +465,6 @@ fun HomeScreen(
         }
     }
 
-//    if (shouldShowGetDataSyncIdBottomSheet) {
-//        GetDataSyncIdBottomSheet(
-//            cookie = youTubeCookie,
-//            onDismissRequest = {
-//                shouldShowGetDataSyncIdBottomSheet = false
-//            },
-//        )
-//    }
-
     if (showReviewDialog) {
         ReviewDialog(
             onDismissRequest = {
@@ -530,10 +485,6 @@ fun HomeScreen(
     if (showFootgunsDialog) {
         FootgunsStarDialog(
             onDismissRequest = {
-                // "Later" advances OPEN_APP_TIME, the same way the review and share-lyrics dialogs do.
-                // Home's launch effect runs again every time Home re-enters composition, reading the
-                // stored count; leaving it untouched kept the milestone condition true, so the prompt
-                // came back on every return to Home until the app was restarted.
                 showFootgunsDialog = false
                 sharedViewModel.onDoneReview(isDismissOnly = true)
             },
@@ -576,14 +527,8 @@ fun HomeScreen(
     val otherDialogOpen =
         appDialogOpen || showReviewDialog || showRequestShareLyricsPermissions || showBlogPromoDialog ||
             showFootgunsDialog || shouldShowLogInAlert
-    // The launch banner, decided once per launch. It waits for Home to settle on its own dialogs (the
-    // open count and the lyrics-sharing flag load just after the first frame) and for the update check
-    // started at launch, however long that takes, so an update dialog comes first. Then it takes the
-    // first banner this version has not shown yet.
     LaunchedEffect(Unit) {
         if (promoLaunchDecided) return@LaunchedEffect
-        // Marked at the start, not the end: leaving Home cancels this for good (by then the user is
-        // busy elsewhere), and a value written while Home is being left would not be saved.
         promoLaunchDecided = true
         snapshotFlow { openAppTime }.first { it > 0 }
         delay(PROMO_SETTLE_MS)
@@ -620,19 +565,11 @@ fun HomeScreen(
             }
         }
     }
-    // Everything that keeps the banner off screen: any other dialog (it waits its turn behind them),
-    // Now Playing, and Home not being in front. On Desktop that only asks for a showing window: one
-    // opened from a terminal or an IDE may start without focus, and the click that focuses it would
-    // count as the user starting, so the banner would never get its turn.
     val homeInFront =
         homeLifecycle.isAtLeast(
             if (getPlatform() == Platform.Desktop) Lifecycle.State.STARTED else Lifecycle.State.RESUMED,
         )
     val promoBlocked = otherDialogOpen || nowPlayingOpen || !homeInFront
-    // It draws only once the banner has gone a moment unblocked since it was decided. The wait belongs
-    // to that banner, so nothing left over from before it arrived can let it through early: it never
-    // flashes in the gap between two dialogs, and the update dialog, raised a frame after its check
-    // ends, still gets there first.
     LaunchedEffect(promoBlocked, promoBanner) {
         val banner = promoBanner
         promoClearFor = null
@@ -641,7 +578,6 @@ fun HomeScreen(
             promoClearFor = banner
         }
     }
-    // Whatever the user starts before the banner's turn puts it off to a later launch, uncounted.
     LaunchedEffect(userStarted) {
         val pending = promoBanner
         if (userStarted && pending != null) {
@@ -663,18 +599,15 @@ fun HomeScreen(
                 sharedViewModel.markPromoShown(banner.id)
                 val link = banner.link
                 when {
-                    // The same router as links from the web and the widgets.
                     link.startsWith("simpmusic://") -> {
                         runCatching { Uri.parse(link) }.getOrNull()?.let {
                             sharedViewModel.setIntent(GenericIntent(data = it))
                         }
                     }
 
-                    // openUrl rather than LocalUriHandler, which throws where no browser answers.
                     link.startsWith("https://", ignoreCase = true) -> {
                         runCatching { openUrl(link) }
                     }
-                    // Anything else is a mistake in the config: ignoring it beats crashing on a tap.
                 }
             },
             onClose = {
@@ -683,7 +616,6 @@ fun HomeScreen(
                 promoBanner = null
                 sharedViewModel.markPromoShown(banner.id)
             },
-            // No picture, no banner: closed without counting, so a later launch tries again.
             onFailed = {
                 Logger.w("Promo", "Picture failed to load for ${banner.id}; closed without counting it")
                 promoBanner = null
@@ -799,19 +731,7 @@ fun HomeScreen(
                                     Box(
                                         modifier =
                                             Modifier
-                                                // matchParentSize, not height(300.dp): 300 is the
-                                                // height of this shelf ON A PHONE. On a desktop
-                                                // window the first item is taller, the gradient
-                                                // stopped mid-item and everything below it fell
-                                                // back to the flat background — a hard colour seam
-                                                // straight across Home. Sized by the item, the
-                                                // bottom scrim always lands on the item's edge.
                                                 .matchParentSize()
-                                                // The glow used to reach down past the old app bar and
-                                                // the Welcome back row, both gone with the Spotify
-                                                // header. It keeps that reach by running on below the
-                                                // first item instead of making the item taller; what
-                                                // runs over is the scrim's tail, already faded out.
                                                 .layout { measurable, constraints ->
                                                     val height = constraints.maxHeight + HomeGlowOverflow.roundToPx()
                                                     val placeable =
@@ -832,10 +752,6 @@ fun HomeScreen(
                                                 onError = { headerImageFailed = true },
                                                 modifier = Modifier.fillMaxSize(),
                                             )
-                                            // Always over the image, which can be very bright: a layer of the
-                                            // page's own colour tones it down in either theme and fades it
-                                            // into the page along the tint's own 25° line, not in a flat
-                                            // band at the bottom.
                                             Box(
                                                 Modifier
                                                     .fillMaxSize()
@@ -846,9 +762,6 @@ fun HomeScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    // A share of the glow, not a fixed 180dp: on a glow
-                                                    // ~560dp tall, 180dp made a long flat field that
-                                                    // dropped off in one short step.
                                                     .fillMaxHeight(0.6f)
                                                     .align(Alignment.BottomCenter)
                                                     .background(artworkScrimBrush(pageBackground)),
@@ -861,16 +774,26 @@ fun HomeScreen(
                                             .padding(horizontal = 15.dp),
                                 ) {
                                     if (index == 0) {
-                                        // The header's own height plus 8dp, so the first section does not
-                                        // sit right under the chips.
                                         Spacer(
                                             Modifier.height(
                                                 with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
                                             ),
                                         )
+                                        // Grelha 2 colunas x 3 linhas de acesso rápido estilo Spotify
+                                        val quickItems = remember(homeShelves) {
+                                            homeShelves.flatMap { it.contents.filterNotNull() }
+                                                .distinctBy { it.videoId ?: it.playlistId ?: it.browseId ?: it.title }
+                                                .take(6)
+                                        }
+                                        if (quickItems.size >= 2) {
+                                            SpotifyQuickAccessGrid(
+                                                items = quickItems,
+                                                navController = navController,
+                                                viewModel = viewModel,
+                                            )
+                                            Spacer(Modifier.height(16.dp))
+                                        }
                                     }
-                                    // Android drops the 8dp over each section's title: the list's own 8dp
-                                    // spacing already separates it from the shelf above.
                                     if (getPlatform() != Platform.Android) Spacer(modifier = Modifier.height(8.dp))
                                     if (item.title == stringResource(Res.string.quick_picks)) {
                                         AnimatedVisibility(
@@ -1055,9 +978,6 @@ fun HomeScreen(
                 }
             }
         }
-        // Spotify's header: the avatar, the chips and Create on one row, with no app bar. At the
-        // top of the page it sits straight on the artwork glow; once the page scrolls under it, the blurred
-        // bar fades in behind it.
         AnimatedContent(
             targetState = atTop,
             transitionSpec = {
@@ -1087,16 +1007,9 @@ fun HomeScreen(
                                 WindowInsets.statusBars,
                             ),
                 )
-                // The avatar stays put and the chips scroll only to its right, clipped there instead of
-                // passing over it, each end faded while chips wait past that edge. On a phone held
-                // upright Create rides at the end of the chip row: the row is at least as wide as its
-                // strip, so at rest Create sits at the right edge, and a Mood that opens wide pushes it
-                // along instead of sliding under it. On Desktop and in landscape Create stays put at the
-                // right edge, like the avatar.
                 val createPinned = getPlatform() == Platform.Desktop || getScreenSizeInfo().let { it.wDP >= it.hDP }
                 val chipHeadFade by animateFloatAsState(if (chipRowState.canScrollBackward) 1f else 0f)
                 val chipTailFade by animateFloatAsState(if (chipRowState.canScrollForward) 1f else 0f)
-                // Notifications moved into the avatar menu, Listen Together into the Create sheet.
                 val createActions: @Composable () -> Unit = {
                     CreateActions(
                         backdrop = chipBackdrop,
@@ -1176,11 +1089,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * Fades each end of the chip strip out (a DstIn mask) while chips wait past that edge, so the row
- * reads as running on rather than cut off. [start] and [end] ease each fade in and out and are read
- * at draw time. Smoothstep, like every fade in the app: a linear ramp shows a line where it begins.
- */
 internal fun Modifier.chipStripEdgeFades(
     width: Dp,
     start: () -> Float,
@@ -1211,8 +1119,6 @@ internal fun Modifier.chipStripEdgeFades(
             }
         }
 
-// Opaque → transparent left to right when [fadingOut], the other way round otherwise; [fade] scales
-// how far towards transparent the far end goes.
 private fun chipFadeStops(
     fade: Float,
     fadingOut: Boolean,
@@ -1225,11 +1131,6 @@ private fun chipFadeStops(
 
 private const val CHIP_FADE_STEPS = 24
 
-/**
- * The avatar at the start of Home's header. It opens a menu showing who is signed in and the
- * greeting the old app bar used to show. Signed out, the avatar is a person glyph and the menu
- * offers the log-in.
- */
 @Composable
 private fun HomeAccountButton(
     accountName: String?,
@@ -1237,7 +1138,6 @@ private fun HomeAccountButton(
     navController: NavController,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    // Sign-out blanks the stored account name, so a blank name is the signed-out state.
     val signedIn = !accountName.isNullOrBlank()
     val displayName = if (signedIn) accountName.orEmpty() else stringResource(Res.string.guest)
     val hour = remember { now().time.hour }
@@ -1254,7 +1154,6 @@ private fun HomeAccountButton(
         AccountAvatar(
             signedIn = signedIn,
             thumbnailUrl = thumbnailUrl,
-            // The Create pill's height, as Apple sizes an avatar like the glass buttons beside it.
             size = 44.dp,
             contentDescription = displayName,
             modifier = Modifier.clickable { menuOpen = true },
@@ -1262,9 +1161,6 @@ private fun HomeAccountButton(
         DropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
-            // The draft's 280dp (also Material's widest menu item) instead of wrapping its content,
-            // which left the menu as narrow as its longest row. Capped, not fixed: a window narrower
-            // than that gets a menu as wide as the window instead of one that runs off it.
             modifier =
                 Modifier
                     .widthIn(max = 280.dp)
@@ -1357,13 +1253,8 @@ private fun AccountAvatar(
     }
 }
 
-// Portrait fills the width with one column (the next one peeking in). On a landscape window that one
-// column stretched across the whole screen, so every row there is capped instead.
 private val LandscapeGridItemMaxWidth = 400.dp
 
-// A card shelf of songs only that leads to no page of its own ("Your daily discover"). List shelves
-// (Quick picks, Heard in Shorts) carry itemsPerColumn and keep their own look; a shelf with a More
-// page (Listen again can be all songs) keeps its cards; videos draw as wide cards, so never match.
 private fun HomeItem.isSongCardShelf(): Boolean =
     itemsPerColumn == null &&
         moreEndpoint == null &&
@@ -1395,8 +1286,6 @@ fun QuickPicks(
         )
     }
 
-    // Quick picks draws its own header, and its 8dp around the block and 5dp around the title are
-    // gaps no other shelf has: on Android they stood it 8dp further off the shelf above than the rest.
     val compact = getPlatform() == Platform.Android
     Column(
         Modifier
@@ -1433,7 +1322,6 @@ fun QuickPicks(
         }
         LazyHorizontalGrid(
             rows = GridCells.Fixed(4),
-            // Four 64dp rows; 56dp on Android, where Home packs tighter (QuickPicksItem pads to match).
             modifier =
                 Modifier
                     .height(if (compact) 224.dp else 256.dp)
@@ -1492,10 +1380,6 @@ fun MoodMomentAndGenre(
             text = stringResource(Res.string.let_s_pick_a_playlist_for_you),
             style = typo().bodyMedium,
         )
-        // One block per section YouTube returned, headed by ITS OWN title. Hard-coding
-        // "Moods & moment" / "Genre" here (and reading mood.moodsMoments / mood.genres by
-        // index) mislabelled every row as soon as a signed-in account got an extra
-        // "For you" section, and hid the real Genres section altogether.
         mood.sections.forEach { section ->
             val gridState = rememberLazyGridState()
             val flingBehavior = rememberSnapFlingBehavior(SnapLayoutInfoProvider(lazyGridState = gridState))
@@ -1568,7 +1452,6 @@ fun ChartData(
     val density = LocalDensity.current
 
     val lazyListState2 = rememberLazyGridState()
-    // Start, not the default Center: a centred column leaves the one before it cut through its rank.
     val snapperFlingBehavior2 =
         rememberSnapFlingBehavior(SnapLayoutInfoProvider(lazyGridState = lazyListState2, snapPosition = SnapPosition.Start))
     val isPortrait = getScreenSizeInfo().let { it.wDP < it.hDP }
@@ -1655,7 +1538,6 @@ fun ChartData(
             scrollState = lazyListState2,
             flingBehavior = snapperFlingBehavior2,
         )
-        // Ranked podcast shows, laid out exactly like the artist chart above.
         chart.podcasts?.let { podcasts ->
             Text(
                 text = podcasts.title,
