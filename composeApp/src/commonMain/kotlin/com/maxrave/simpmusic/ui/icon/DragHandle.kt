@@ -25,40 +25,20 @@ val SimpIcons.DragHandle: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.9f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(5f, 15f)
-            quadTo(4.58f, 15f, 4.29f, 14.71f)
-            reflectiveQuadTo(4f, 14f)
-            reflectiveQuadTo(4.29f, 13.29f)
-            reflectiveQuadTo(5f, 13f)
-            horizontalLineTo(19f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(20f, 14f)
-            reflectiveQuadToRelative(-0.29f, 0.71f)
-            reflectiveQuadTo(19f, 15f)
-            horizontalLineTo(5f)
-            close()
-            moveTo(5f, 11f)
-            quadTo(4.58f, 11f, 4.29f, 10.71f)
-            quadTo(4f, 10.43f, 4f, 10f)
-            quadTo(4f, 9.57f, 4.29f, 9.29f)
-            reflectiveQuadTo(5f, 9f)
-            horizontalLineTo(19f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(20f, 10f)
-            reflectiveQuadToRelative(-0.29f, 0.71f)
-            reflectiveQuadTo(19f, 11f)
-            horizontalLineTo(5f)
-            close()
+            moveTo(4.5f, 9.5f)
+            lineTo(19.5f, 9.5f)
+            moveTo(4.5f, 14.5f)
+            lineTo(19.5f, 14.5f)
           }
         }
         .buildSimpIcon()
