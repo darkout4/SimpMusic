@@ -33,11 +33,11 @@ jobs:
           echo "" >> ./gradle.properties
           echo "isFullBuild=false" >> ./gradle.properties
 
-      - name: Build foss release APK
-        run: ./build_and_sign_apk.sh --release --foss || ./gradlew assembleRelease
+      - name: Build APK directly with Gradle (FOSS)
+        run: ./gradlew assembleFossRelease --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-foss-release
-          path: androidApp/build/outputs/apk/release/*.apk
+          path: androidApp/build/outputs/apk/foss/release/*.apk
