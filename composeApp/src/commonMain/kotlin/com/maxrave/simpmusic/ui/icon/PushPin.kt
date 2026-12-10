@@ -25,49 +25,27 @@ val SimpIcons.PushPin: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(16f, 5f)
-            verticalLineToRelative(7f)
-            lineToRelative(1.7f, 1.7f)
-            quadToRelative(0.15f, 0.15f, 0.23f, 0.34f)
-            reflectiveQuadTo(18f, 14.43f)
-            verticalLineTo(15f)
-            quadToRelative(0f, 0.42f, -0.29f, 0.71f)
-            reflectiveQuadTo(17f, 16f)
-            horizontalLineTo(13f)
-            verticalLineToRelative(5.85f)
-            quadToRelative(0f, 0.42f, -0.29f, 0.71f)
-            reflectiveQuadTo(12f, 22.85f)
-            reflectiveQuadTo(11.29f, 22.56f)
-            reflectiveQuadTo(11f, 21.85f)
-            verticalLineTo(16f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 16f, 6.29f, 15.71f)
-            reflectiveQuadTo(6f, 15f)
-            verticalLineTo(14.43f)
-            quadToRelative(0f, -0.2f, 0.08f, -0.39f)
-            reflectiveQuadTo(6.3f, 13.7f)
-            lineTo(8f, 12f)
-            verticalLineTo(5f)
-            quadTo(7.58f, 5f, 7.29f, 4.71f)
-            reflectiveQuadTo(7f, 4f)
-            quadTo(7f, 3.57f, 7.29f, 3.29f)
-            reflectiveQuadTo(8f, 3f)
-            horizontalLineToRelative(8f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(17f, 4f)
-            quadToRelative(0f, 0.42f, -0.29f, 0.71f)
-            reflectiveQuadTo(16f, 5f)
+            moveTo(13.8f, 4.8f)
+            lineTo(19.2f, 10.2f)
+            lineTo(16.3f, 11.3f)
+            lineTo(12.3f, 15.3f)
+            lineTo(12.8f, 17.8f)
+            lineTo(6.2f, 11.2f)
+            lineTo(8.7f, 11.7f)
+            lineTo(12.7f, 7.7f)
             close()
+            moveTo(9.5f, 14.5f)
+            lineTo(4.5f, 19.5f)
           }
         }
         .buildSimpIcon()
