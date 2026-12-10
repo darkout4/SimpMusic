@@ -35,22 +35,12 @@ val SimpIcons.PlayArrow: ImageVector
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(8f, 17.18f)
-            verticalLineTo(6.82f)
-            quadTo(8f, 6.4f, 8.3f, 6.11f)
-            quadTo(8.6f, 5.82f, 9f, 5.82f)
-            quadToRelative(0.13f, 0f, 0.26f, 0.04f)
-            reflectiveQuadTo(9.53f, 5.97f)
-            lineToRelative(8.15f, 5.18f)
-            quadToRelative(0.23f, 0.15f, 0.34f, 0.38f)
-            quadToRelative(0.11f, 0.23f, 0.11f, 0.48f)
-            reflectiveQuadToRelative(-0.11f, 0.47f)
-            reflectiveQuadToRelative(-0.34f, 0.38f)
-            lineTo(9.53f, 18.02f)
-            quadTo(9.4f, 18.1f, 9.26f, 18.14f)
-            quadTo(9.13f, 18.18f, 9f, 18.18f)
-            quadToRelative(-0.4f, 0f, -0.7f, -0.29f)
-            reflectiveQuadTo(8f, 17.18f)
+            moveTo(7f, 5.5f)
+            quadTo(7f, 4.5f, 7.86f, 5.01f)
+            lineTo(18.64f, 11.49f)
+            quadTo(19.5f, 12f, 18.64f, 12.51f)
+            lineTo(7.86f, 18.99f)
+            quadTo(7f, 19.5f, 7f, 18.5f)
             close()
           }
         }
