@@ -25,6 +25,26 @@ val SimpIcons.Info: ImageVector
         )
         .apply {
           path(
+            fill = null,
+            fillAlpha = 1f,
+            stroke = SolidColor(Color.Black),
+            strokeAlpha = 1f,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(12f, 3f)
+            curveTo(16.97f, 3f, 21f, 7.03f, 21f, 12f)
+            curveTo(21f, 16.97f, 16.97f, 21f, 12f, 21f)
+            curveTo(7.03f, 21f, 3f, 16.97f, 3f, 12f)
+            curveTo(3f, 7.03f, 7.03f, 3f, 12f, 3f)
+            close()
+            moveTo(12f, 11f)
+            lineTo(12f, 16.5f)
+          }
+          path(
             fill = SolidColor(Color.Black),
             fillAlpha = 1f,
             stroke = null,
@@ -35,45 +55,11 @@ val SimpIcons.Info: ImageVector
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(12.71f, 16.71f)
-            quadTo(13f, 16.43f, 13f, 16f)
-            verticalLineTo(12f)
-            quadToRelative(0f, -0.43f, -0.29f, -0.71f)
-            reflectiveQuadTo(12f, 11f)
-            reflectiveQuadToRelative(-0.71f, 0.29f)
-            reflectiveQuadTo(11f, 12f)
-            verticalLineToRelative(4f)
-            quadToRelative(0f, 0.43f, 0.29f, 0.71f)
-            reflectiveQuadTo(12f, 17f)
-            reflectiveQuadToRelative(0.71f, -0.29f)
-            close()
-            moveToRelative(0f, -8f)
-            quadTo(13f, 8.42f, 13f, 8f)
-            quadTo(13f, 7.57f, 12.71f, 7.29f)
-            reflectiveQuadTo(12f, 7f)
-            reflectiveQuadTo(11.29f, 7.29f)
-            reflectiveQuadTo(11f, 8f)
-            quadToRelative(0f, 0.42f, 0.29f, 0.71f)
-            reflectiveQuadTo(12f, 9f)
-            reflectiveQuadTo(12.71f, 8.71f)
-            close()
-            moveTo(12f, 22f)
-            quadTo(9.93f, 22f, 8.1f, 21.21f)
-            quadTo(6.28f, 20.43f, 4.93f, 19.08f)
-            quadTo(3.58f, 17.73f, 2.79f, 15.9f)
-            reflectiveQuadTo(2f, 12f)
-            quadTo(2f, 9.92f, 2.79f, 8.1f)
-            quadTo(3.58f, 6.27f, 4.93f, 4.93f)
-            quadTo(6.28f, 3.57f, 8.1f, 2.79f)
-            quadTo(9.93f, 2f, 12f, 2f)
-            reflectiveQuadToRelative(3.9f, 0.79f)
-            reflectiveQuadToRelative(3.17f, 2.14f)
-            quadToRelative(1.35f, 1.35f, 2.14f, 3.17f)
-            quadTo(22f, 9.92f, 22f, 12f)
-            reflectiveQuadToRelative(-0.79f, 3.9f)
-            reflectiveQuadToRelative(-2.14f, 3.17f)
-            quadToRelative(-1.35f, 1.35f, -3.17f, 2.14f)
-            reflectiveQuadTo(12f, 22f)
+            moveTo(12f, 6.7f)
+            curveTo(12.55f, 6.7f, 13f, 7.15f, 13f, 7.7f)
+            curveTo(13f, 8.25f, 12.55f, 8.7f, 12f, 8.7f)
+            curveTo(11.45f, 8.7f, 11f, 8.25f, 11f, 7.7f)
+            curveTo(11f, 7.15f, 11.45f, 6.7f, 12f, 6.7f)
             close()
           }
         }
