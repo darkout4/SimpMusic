@@ -25,64 +25,36 @@ val SimpIcons.ThumbUpOutline: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(21f, 8f)
-            quadToRelative(0.8f, 0f, 1.4f, 0.6f)
-            reflectiveQuadTo(23f, 10f)
-            verticalLineToRelative(2f)
-            quadToRelative(0f, 0.17f, -0.05f, 0.38f)
-            reflectiveQuadToRelative(-0.1f, 0.38f)
-            lineToRelative(-3f, 7.05f)
-            quadToRelative(-0.23f, 0.5f, -0.75f, 0.85f)
-            reflectiveQuadTo(18f, 21f)
-            horizontalLineTo(7f)
-            verticalLineTo(8f)
-            lineTo(13f, 2.05f)
-            quadTo(13.38f, 1.67f, 13.89f, 1.61f)
-            reflectiveQuadTo(14.88f, 1.8f)
-            reflectiveQuadToRelative(0.7f, 0.7f)
-            reflectiveQuadToRelative(0.1f, 0.92f)
-            lineTo(14.55f, 8f)
-            horizontalLineTo(21f)
+            // Punho
+            moveTo(4.5f, 10.5f)
+            lineTo(7.5f, 10.5f)
+            lineTo(7.5f, 20f)
+            lineTo(4.5f, 20f)
+            quadTo(4f, 20f, 4f, 19.5f)
+            lineTo(4f, 11f)
+            quadTo(4f, 10.5f, 4.5f, 10.5f)
             close()
-            moveTo(9f, 8.85f)
-            verticalLineTo(19f)
-            horizontalLineToRelative(9f)
-            lineToRelative(3f, -7f)
-            verticalLineTo(10f)
-            horizontalLineTo(12f)
-            lineTo(13.35f, 4.5f)
-            lineTo(9f, 8.85f)
-            close()
-            moveTo(4f, 21f)
-            quadTo(3.18f, 21f, 2.59f, 20.41f)
-            reflectiveQuadTo(2f, 19f)
-            verticalLineTo(10f)
-            quadTo(2f, 9.17f, 2.59f, 8.59f)
-            reflectiveQuadTo(4f, 8f)
-            horizontalLineTo(7f)
-            verticalLineToRelative(2f)
-            horizontalLineTo(4f)
-            verticalLineToRelative(9f)
-            horizontalLineTo(7f)
-            verticalLineToRelative(2f)
-            horizontalLineTo(4f)
-            close()
-            moveTo(9f, 19f)
-            verticalLineTo(8.85f)
-            verticalLineTo(10f)
-            verticalLineToRelative(2f)
-            verticalLineToRelative(7f)
-            close()
+            // Mão e polegar
+            moveTo(7.5f, 10.5f)
+            lineTo(11.3f, 4.6f)
+            quadTo(12f, 3.6f, 13.1f, 4.1f)
+            quadTo(14.1f, 4.6f, 13.7f, 5.8f)
+            lineTo(12.6f, 9.5f)
+            lineTo(18.2f, 9.5f)
+            quadTo(20f, 9.5f, 19.7f, 11.4f)
+            lineTo(18.6f, 18.2f)
+            quadTo(18.3f, 20f, 16.5f, 20f)
+            lineTo(7.5f, 20f)
           }
         }
         .buildSimpIcon()
