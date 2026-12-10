@@ -10,14 +10,14 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("CheckReturnValue")
-val SimpIcons.CommentOutline: ImageVector
+val SimpIcons.CloudOff: ImageVector
   get() {
-    if (_CommentOutline != null) {
-      return _CommentOutline!!
+    if (_CloudOff != null) {
+      return _CloudOff!!
     }
-    _CommentOutline =
+    _CloudOff =
       ImageVector.Builder(
-          name = "CommentOutline",
+          name = "CloudOff",
           defaultWidth = 24.dp,
           defaultHeight = 24.dp,
           viewportWidth = 24f,
@@ -25,82 +25,30 @@ val SimpIcons.CommentOutline: ImageVector
         )
         .apply {
           path(
-            fill = SolidColor(Color.Black),
+            fill = null,
             fillAlpha = 1f,
-            stroke = null,
+            stroke = SolidColor(Color.Black),
             strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineWidth = 1.7f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
             strokeLineMiter = 1f,
             pathFillType = PathFillType.Companion.NonZero,
           ) {
-            moveTo(7f, 14f)
-            horizontalLineTo(17f)
-            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-            quadTo(18f, 13.43f, 18f, 13f)
-            reflectiveQuadTo(17.71f, 12.29f)
-            reflectiveQuadTo(17f, 12f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 12f, 6.29f, 12.29f)
-            reflectiveQuadTo(6f, 13f)
-            reflectiveQuadToRelative(0.29f, 0.71f)
-            reflectiveQuadTo(7f, 14f)
+            moveTo(7.2f, 17.5f)
+            curveTo(4.6f, 17.5f, 3.5f, 15.4f, 3.8f, 13.2f)
+            curveTo(4f, 11.3f, 5.6f, 10f, 7.4f, 10f)
+            curveTo(8.2f, 7.2f, 11.2f, 6f, 13.8f, 7f)
+            curveTo(15.7f, 7.7f, 16.9f, 9.4f, 17.1f, 11.2f)
+            curveTo(19.2f, 11.4f, 20.5f, 13f, 20.3f, 15f)
+            curveTo(20.1f, 16.6f, 18.8f, 17.5f, 17.2f, 17.5f)
             close()
-            moveTo(7f, 11f)
-            horizontalLineTo(17f)
-            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-            quadTo(18f, 10.43f, 18f, 10f)
-            quadTo(18f, 9.57f, 17.71f, 9.29f)
-            reflectiveQuadTo(17f, 9f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 9f, 6.29f, 9.29f)
-            reflectiveQuadTo(6f, 10f)
-            reflectiveQuadToRelative(0.29f, 0.71f)
-            reflectiveQuadTo(7f, 11f)
-            close()
-            moveTo(7f, 8f)
-            horizontalLineTo(17f)
-            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-            quadTo(18f, 7.43f, 18f, 7f)
-            reflectiveQuadTo(17.71f, 6.29f)
-            reflectiveQuadTo(17f, 6f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 6f, 6.29f, 6.29f)
-            reflectiveQuadTo(6f, 7f)
-            reflectiveQuadTo(6.29f, 7.71f)
-            reflectiveQuadTo(7f, 8f)
-            close()
-            moveTo(4f, 18f)
-            quadTo(3.18f, 18f, 2.59f, 17.41f)
-            reflectiveQuadTo(2f, 16f)
-            verticalLineTo(4f)
-            quadTo(2f, 3.17f, 2.59f, 2.59f)
-            reflectiveQuadTo(4f, 2f)
-            horizontalLineTo(20f)
-            quadToRelative(0.83f, 0f, 1.41f, 0.59f)
-            reflectiveQuadTo(22f, 4f)
-            verticalLineTo(19.58f)
-            quadToRelative(0f, 0.68f, -0.61f, 0.94f)
-            reflectiveQuadTo(20.3f, 20.3f)
-            lineTo(18f, 18f)
-            horizontalLineTo(4f)
-            close()
-            moveTo(18.85f, 16f)
-            lineTo(20f, 17.13f)
-            verticalLineTo(4f)
-            horizontalLineTo(4f)
-            verticalLineTo(16f)
-            horizontalLineTo(18.85f)
-            close()
-            moveTo(4f, 16f)
-            verticalLineTo(4f)
-            verticalLineTo(16f)
-            close()
+            moveTo(4.5f, 4.5f)
+            lineTo(19.5f, 19.5f)
           }
         }
         .buildSimpIcon()
-    return _CommentOutline!!
+    return _CloudOff!!
   }
 
-private var _CommentOutline: ImageVector? = null
+private var _CloudOff: ImageVector? = null
