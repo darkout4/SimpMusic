@@ -612,7 +612,7 @@ fun App(
                                             ) { klass ->
                                                 viewModel.reloadDestination(klass)
                                             }
-                                            AnimatedVisibility(
+                                            androidx.compose.animation.AnimatedVisibility(
                                                 visible = isShowMiniPlayer,
                                                 modifier =
                                                     Modifier
