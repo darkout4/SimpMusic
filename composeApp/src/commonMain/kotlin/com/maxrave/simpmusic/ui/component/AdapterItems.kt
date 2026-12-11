@@ -742,7 +742,7 @@ fun HomeItemContentPlaylist(
                         }
 
                         is ChartItem -> {
-                            stringResource(Res.string.app_name)
+                            "Spotify"
                         }
 
                         is PlaylistsResult -> {
