@@ -612,7 +612,7 @@ fun SettingScreen(
     val sendData by remember { viewModel.sendBackToGoogle.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val normalizeVolume by remember { viewModel.normalizeVolume.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val skipSilent by remember { viewModel.skipSilent.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
-    val savePlaybackState by viewModel.savedPlaybackState.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
+    val savePlaybackState by remember { viewModel.savedPlaybackState.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val killServiceOnExit by remember { viewModel.killServiceOnExit.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = true)
     val mainLyricsProvider by viewModel.mainLyricsProvider.collectAsStateWithLifecycle()
     val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsStateWithLifecycle()
@@ -3658,17 +3658,16 @@ fun SettingScreen(
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     ) {
                                         coroutineScope.launch {
-                                            sheetState.hide()
-                                            showThirdPartyLibraries = false
-                                        }
+                                        sheetState.hide()
+                                        showThirdPartyLibraries = false
                                     }
                                 }
-                            },
-                        )
-                    }
-                },
-            )
-        }
+                            }
+                        },
+                    )
+                }
+            },
+        )
     }
 
     val settingBarTint = MaterialTheme.colorScheme.background
