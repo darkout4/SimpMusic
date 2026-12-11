@@ -67,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +77,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -97,6 +100,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.kmpalette.rememberPaletteState
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.utils.connectArtists
@@ -104,9 +108,11 @@ import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.toggleMiniPlayer
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.expect.ui.toImageBitmap
 import com.maxrave.simpmusic.extension.LeftToRight
 import com.maxrave.simpmusic.extension.elapsedLabel
 import com.maxrave.simpmusic.extension.formatDuration
+import com.maxrave.simpmusic.extension.getColorFromPalette
 import com.maxrave.simpmusic.extension.titleMarquee
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.ExplicitBadge
@@ -126,24 +132,26 @@ import com.maxrave.simpmusic.ui.icon.QueueMusic
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.VolumeOff
 import com.maxrave.simpmusic.ui.icon.VolumeUp
+import com.maxrave.simpmusic.ui.screen.player.content.applemusic.AudioOutputSheetHost
 import com.maxrave.simpmusic.ui.screen.player.content.toAudioQualityLabel
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.favoriteColor
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.audio_output
 import simpmusic.composeapp.generated.resources.crossfading
 import simpmusic.composeapp.generated.resources.live_badge
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-
-private const val TAG = "MiniPlayer"
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -161,6 +169,7 @@ fun MiniPlayer(
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
     val formatState by sharedViewModel.format.collectAsStateWithLifecycle(initialValue = null)
+    val castState by sharedViewModel.castState.collectAsStateWithLifecycle()
 
     val layer = rememberGraphicsLayer()
 
@@ -172,6 +181,8 @@ fun MiniPlayer(
         targetValue =
             if (useGlassSurface) {
                 if (isDarkTheme) Color.White else Color.Black
+            } else if (isDarkTheme) {
+                Color.White
             } else {
                 MaterialTheme.colorScheme.onSurface
             },
@@ -195,10 +206,35 @@ fun MiniPlayer(
         remember {
             mutableFloatStateOf(0f)
         }
-    val (isCrossfading, setIsCrossfading) =
-        remember {
-            mutableStateOf(false)
+
+    val paletteState = rememberPaletteState()
+    var extractedColor by remember { mutableStateOf(Color(0xFF282828)) }
+
+    LaunchedEffect(songEntity?.thumbnails) {
+        if (songEntity?.thumbnails.isNullOrEmpty()) {
+            extractedColor = Color(0xFF282828)
         }
+    }
+
+    LaunchedEffect(paletteState) {
+        snapshotFlow { paletteState.palette }
+            .distinctUntilChanged()
+            .collectLatest { palette ->
+                val raw = palette.getColorFromPalette()
+                if (raw != Color.Black) {
+                    val factor = if (raw.luminance() > 0.5f) 0.68f else 0.48f
+                    extractedColor = lerp(raw, Color(0xFF121212), factor)
+                } else {
+                    extractedColor = Color(0xFF282828)
+                }
+            }
+    }
+
+    val animatedMiniColor by animateColorAsState(
+        targetValue = extractedColor,
+        animationSpec = tween(450),
+        label = "SpotifyMiniPlayerColor",
+    )
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -229,7 +265,6 @@ fun MiniPlayer(
                 sharedViewModel.controllerState.collectLatest { state ->
                     setLiked(state.isLiked)
                     setIsPlaying(state.isPlaying)
-                    setIsCrossfading(state.isCrossfading)
                 }
             }
         val job4 =
@@ -251,15 +286,23 @@ fun MiniPlayer(
     }
 
     if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
+        var showOutputSheet by rememberSaveable { mutableStateOf(false) }
         val miniPlayerShape = RoundedCornerShape(8.dp)
         val cardColor =
             if (useGlassSurface) {
                 Color.Transparent
             } else if (isDarkTheme) {
-                Color(0xFF282828)
+                animatedMiniColor
             } else {
                 MaterialTheme.colorScheme.surfaceContainerHigh
             }
+
+        if (showOutputSheet) {
+            AudioOutputSheetHost(
+                castState = castState,
+                onDismiss = { showOutputSheet = false },
+            )
+        }
 
         Card(
             shape = miniPlayerShape,
@@ -371,6 +414,11 @@ fun MiniPlayer(
                                         .data(songEntity?.thumbnails)
                                         .crossfade(550)
                                         .build(),
+                                onSuccess = { result ->
+                                    coroutineScope.launch {
+                                        paletteState.generate(result.result.image.toImageBitmap())
+                                    }
+                                },
                                 placeholder = rememberHolderPainter(),
                                 error = rememberHolderPainter(),
                                 contentDescription = null,
@@ -443,8 +491,8 @@ fun MiniPlayer(
                                                 style = typo().bodySmall,
                                                 maxLines = 1,
                                                 color =
-                                                    if (useGlassSurface) {
-                                                        textColor.copy(alpha = 0.75f)
+                                                    if (useGlassSurface || isDarkTheme) {
+                                                        textColor.copy(alpha = 0.72f)
                                                     } else {
                                                         MaterialTheme.colorScheme.onSurfaceVariant
                                                     },
@@ -464,11 +512,23 @@ fun MiniPlayer(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    HeartCheckBox(checked = liked, size = 28, tint = textColor) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(
+                        onClick = { showOutputSheet = true },
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = SimpIcons.Headphones,
+                            contentDescription = stringResource(Res.string.audio_output),
+                            tint = if (castState.isRemote) favoriteColor else textColor.copy(alpha = 0.78f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    HeartCheckBox(checked = liked, size = 30, tint = textColor) {
                         sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier.size(36.dp),
                         contentAlignment = Alignment.Center,
@@ -519,7 +579,7 @@ fun MiniPlayer(
             }
         }
     } else {
-        val textColor = MaterialTheme.colorScheme.onBackground
+        val desktopTextColor = MaterialTheme.colorScheme.onBackground
 
         val sweepTransition = rememberInfiniteTransition(label = "miniPlayerCrossfadeSweep")
         val crossfadeSweep by sweepTransition.animateFloat(
@@ -532,7 +592,7 @@ fun MiniPlayer(
                 ),
             label = "miniPlayerSweepHead",
         )
-        val progressColor = textColor
+        val progressColor = desktopTextColor
 
         var isSliding by rememberSaveable {
             mutableStateOf(false)
@@ -590,15 +650,15 @@ fun MiniPlayer(
                         isSmallSize = true,
                         plainPlayPause = true,
                         horizontalPadding = 0.dp,
-                        activeColor = if (isDarkTheme) com.maxrave.simpmusic.ui.theme.seed else MaterialTheme.colorScheme.primary,
-                        contentColor = textColor,
+                        activeColor = if (isDarkTheme) favoriteColor else MaterialTheme.colorScheme.primary,
+                        contentColor = desktopTextColor,
                     ) {
                         sharedViewModel.onUIEvent(it)
                     }
                 }
                 VerticalDivider(
                     modifier = Modifier.height(28.dp).padding(horizontal = 14.dp),
-                    color = textColor.copy(alpha = 0.2f),
+                    color = desktopTextColor.copy(alpha = 0.2f),
                 )
                 val trackInteraction = remember { MutableInteractionSource() }
                 val isTrackHovered by trackInteraction.collectIsHoveredAsState()
@@ -690,7 +750,7 @@ fun MiniPlayer(
                             Text(
                                 text = (songEntity?.title ?: "").toString(),
                                 style = typo().labelSmall.copy(fontSize = 12.sp),
-                                color = textColor,
+                                color = desktopTextColor,
                                 maxLines = 1,
                                 modifier =
                                     Modifier
@@ -714,7 +774,7 @@ fun MiniPlayer(
                                 Text(
                                     text = (songEntity?.artistName?.connectArtists() ?: ""),
                                     style = typo().bodySmall,
-                                    color = textColor.copy(alpha = 0.7f),
+                                    color = desktopTextColor.copy(alpha = 0.7f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
@@ -732,9 +792,9 @@ fun MiniPlayer(
                                             typo().bodySmall.copy(
                                                 brush =
                                                     Brush.horizontalGradient(
-                                                        0f to textColor.copy(alpha = 0.45f),
+                                                        0f to desktopTextColor.copy(alpha = 0.45f),
                                                         0.5f to Color.White,
-                                                        1f to textColor.copy(alpha = 0.45f),
+                                                        1f to desktopTextColor.copy(alpha = 0.45f),
                                                         startX = shimmerHead,
                                                         endX = shimmerHead + shimmerSpan,
                                                         tileMode = TileMode.Clamp,
@@ -758,7 +818,7 @@ fun MiniPlayer(
                         Text(
                             text = timelineState.elapsedLabel(sliderValue / 100f),
                             style = scrubberDigits,
-                            color = textColor.copy(alpha = 0.7f),
+                            color = desktopTextColor.copy(alpha = 0.7f),
                             maxLines = 1,
                         )
                         formatState.toAudioQualityLabel()?.let { quality ->
@@ -770,14 +830,14 @@ fun MiniPlayer(
                                 Icon(
                                     imageVector = SimpIcons.Headphones,
                                     contentDescription = null,
-                                    tint = textColor.copy(alpha = 0.45f),
+                                    tint = desktopTextColor.copy(alpha = 0.45f),
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = quality,
                                     style = scrubberDigits,
-                                    color = textColor.copy(alpha = 0.45f),
+                                    color = desktopTextColor.copy(alpha = 0.45f),
                                     maxLines = 1,
                                 )
                             }
@@ -793,7 +853,7 @@ fun MiniPlayer(
                                         )
                                 },
                             style = scrubberDigits,
-                            color = textColor.copy(alpha = 0.7f),
+                            color = desktopTextColor.copy(alpha = 0.7f),
                             maxLines = 1,
                         )
                     }
@@ -802,7 +862,7 @@ fun MiniPlayer(
                         loading = loading,
                         trackHeight = if (showScrubber) 4.dp else 2.dp,
                         thumbSize = 0.dp,
-                        textColor = textColor,
+                        textColor = desktopTextColor,
                         progressColor = progressColor,
                         modifier =
                             Modifier
@@ -822,7 +882,7 @@ fun MiniPlayer(
                 }
                 VerticalDivider(
                     modifier = Modifier.height(28.dp).padding(horizontal = 14.dp),
-                    color = textColor.copy(alpha = 0.2f),
+                    color = desktopTextColor.copy(alpha = 0.2f),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
@@ -837,7 +897,7 @@ fun MiniPlayer(
                     ) {
                         Icon(
                             imageVector = SimpIcons.QueueMusic,
-                            tint = textColor,
+                            tint = desktopTextColor,
                             contentDescription = "",
                         )
                     }
@@ -845,7 +905,7 @@ fun MiniPlayer(
                         IconButton(onClick = { toggleMiniPlayer() }) {
                             Icon(
                                 imageVector = SimpIcons.PictureInPictureAlt,
-                                tint = textColor,
+                                tint = desktopTextColor,
                                 contentDescription = "Mini Player",
                             )
                         }
@@ -892,7 +952,7 @@ fun MiniPlayer(
                                     } else {
                                         SimpIcons.VolumeOff
                                     },
-                                tint = textColor,
+                                tint = desktopTextColor,
                                 contentDescription = if (controllerState.volume > 0f) "Mute" else "Unmute",
                             )
                         }
@@ -925,7 +985,7 @@ fun MiniPlayer(
                                     Text(
                                         text = (volumeValue * 100).roundToInt().toString(),
                                         style = typo().bodySmall,
-                                        color = textColor.copy(alpha = 0.7f),
+                                        color = desktopTextColor.copy(alpha = 0.7f),
                                         maxLines = 1,
                                     )
                                     Box(
@@ -973,9 +1033,9 @@ fun MiniPlayer(
                                                             sliderState = sliderState,
                                                             colors =
                                                                 SliderDefaults.colors().copy(
-                                                                    thumbColor = textColor,
-                                                                    activeTrackColor = textColor,
-                                                                    inactiveTrackColor = textColor.copy(alpha = 0.3f),
+                                                                    thumbColor = desktopTextColor,
+                                                                    activeTrackColor = desktopTextColor,
+                                                                    inactiveTrackColor = desktopTextColor.copy(alpha = 0.3f),
                                                                 ),
                                                             thumbTrackGapSize = 0.dp,
                                                             drawTick = { _, _ -> },
@@ -996,7 +1056,7 @@ fun MiniPlayer(
                                             } else {
                                                 SimpIcons.VolumeOff
                                             },
-                                        tint = textColor.copy(alpha = 0.7f),
+                                        tint = desktopTextColor.copy(alpha = 0.7f),
                                         contentDescription = null,
                                         modifier = Modifier.size(15.dp),
                                     )
@@ -1005,7 +1065,7 @@ fun MiniPlayer(
                         }
                     }
                     IconButton(onClick = { onClose() }) {
-                        Icon(SimpIcons.Close, "", tint = textColor)
+                        Icon(SimpIcons.Close, "", tint = desktopTextColor)
                     }
                 }
             }
