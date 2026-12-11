@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -87,10 +89,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -98,7 +98,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.eygraber.uri.Uri
 import com.kmpalette.loader.rememberNetworkLoader
 import com.kmpalette.rememberDominantColorState
 import com.maxrave.common.CHART_SUPPORTED_COUNTRY
@@ -106,7 +105,6 @@ import com.maxrave.common.Config
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.home.HomeItem
 import com.maxrave.domain.data.model.home.chart.Chart
-import com.maxrave.domain.data.model.intent.GenericIntent
 import com.maxrave.domain.data.model.mood.Mood
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.mediaservice.handler.PlaylistType
@@ -115,7 +113,6 @@ import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.domain.utils.toTrack
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
-import com.maxrave.simpmusic.expect.openUrl
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.HorizontalScrollBar
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
@@ -135,7 +132,6 @@ import com.maxrave.simpmusic.ui.component.CreateActions
 import com.maxrave.simpmusic.ui.component.DropdownButton
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ExpandableChip
-import com.maxrave.simpmusic.ui.component.HomeDiscoverSection
 import com.maxrave.simpmusic.ui.component.HomeItem
 import com.maxrave.simpmusic.ui.component.HomeItemContentPlaylist
 import com.maxrave.simpmusic.ui.component.HomeShimmer
@@ -146,8 +142,6 @@ import com.maxrave.simpmusic.ui.component.OfflineErrorState
 import com.maxrave.simpmusic.ui.component.QuickPicksItem
 import com.maxrave.simpmusic.ui.component.SectionHeaderButton
 import com.maxrave.simpmusic.ui.component.SpotifyQuickAccessGrid
-import com.maxrave.simpmusic.ui.component.homeCardAspectRatio
-import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Notifications
 import com.maxrave.simpmusic.ui.icon.Person
 import com.maxrave.simpmusic.ui.icon.SimpIcons
@@ -279,8 +273,6 @@ fun HomeScreen(
     val continuation by viewModel.continuation.collectAsStateWithLifecycle()
 
     val shouldShowLogInAlert by viewModel.showLogInAlert.collectAsStateWithLifecycle()
-    val openAppTime by sharedViewModel.openAppTime.collectAsStateWithLifecycle()
-    val shareLyricsPermissions by sharedViewModel.shareSavedLyrics.collectAsStateWithLifecycle()
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val isLightTheme = backgroundColor.luminance() > 0.5f
@@ -293,7 +285,7 @@ fun HomeScreen(
     var topHeaderColor by remember {
         mutableStateOf(backgroundColor)
     }
-    val animatedColor by animateColorAsState(topHeaderColor, tween(500))
+    val animatedColor by animateColorAsState(topHeaderColor, tween(500), label = "HomeHeaderGlow")
     val mainHomeThumbnail by viewModel.mainHomeThumbnail.collectAsStateWithLifecycle()
     val headerImage by viewModel.homeBackground.collectAsStateWithLifecycle()
     var headerImageFailed by remember(headerImage) { mutableStateOf(false) }
@@ -315,11 +307,6 @@ fun HomeScreen(
         snapshotFlow { dominantColorState.color }.collect {
             topHeaderColor = if (isLightTheme) lerp(it, Color.White, 0.85f) else it.rgbFactor(0.3f)
         }
-    }
-
-    // Diálogos e mensagens iniciais desativados
-    LaunchedEffect(openAppTime, shareLyricsPermissions) {
-        // Popups desativados permanentemente
     }
 
     var topAppBarHeightPx by rememberSaveable {
@@ -349,7 +336,6 @@ fun HomeScreen(
     val onRefresh: () -> Unit = {
         isRefreshing = true
         viewModel.getHomeItemList(params)
-        Logger.w("HomeScreen", "onRefresh")
     }
     LaunchedEffect(key1 = reloadDestination) {
         if (reloadDestination == HomeDestination::class) {
@@ -472,8 +458,8 @@ fun HomeScreen(
                 )
             },
         ) {
-            Crossfade(targetState = loading, label = "Home Shimmer") { loading ->
-                if (!loading) {
+            Crossfade(targetState = loading, label = "Home Shimmer") { isLoading ->
+                if (!isLoading) {
                     if (homeData.isEmpty()) {
                         OfflineErrorState(
                             onRetry = onRefresh,
@@ -603,12 +589,6 @@ fun HomeScreen(
                                                 viewModel = viewModel,
                                             )
                                         }
-                                    } else if (item.isSongCardShelf()) {
-                                        HomeDiscoverSection(
-                                            data = item,
-                                            navController = navController,
-                                            homeViewModel = viewModel,
-                                        )
                                     } else {
                                         HomeItem(
                                             navController = navController,
@@ -621,7 +601,7 @@ fun HomeScreen(
                         item {
                             AnimatedVisibility(
                                 homeListState == ListState.PAGINATING,
-                                enter = expandVertically() + expandVertically(),
+                                enter = expandVertically(),
                                 exit = fadeOut() + shrinkVertically(),
                             ) {
                                 CenterLoadingBox(
@@ -676,7 +656,7 @@ fun HomeScreen(
                                 ) {
                                     ChartTitle()
                                     Spacer(modifier = Modifier.height(5.dp))
-                                    Crossfade(targetState = regionChart) {
+                                    Crossfade(targetState = regionChart, label = "RegionChart") {
                                         if (it != null) {
                                             DropdownButton(
                                                 items = CHART_SUPPORTED_COUNTRY.itemsData.toList(),
@@ -685,11 +665,11 @@ fun HomeScreen(
                                                         CHART_SUPPORTED_COUNTRY.items.indexOf(it),
                                                     )
                                                         ?: CHART_SUPPORTED_COUNTRY.itemsData[1],
-                                            ) {
+                                            ) { country ->
                                                 viewModel.exploreChart(
                                                     CHART_SUPPORTED_COUNTRY.items[
                                                         CHART_SUPPORTED_COUNTRY.itemsData.indexOf(
-                                                            it,
+                                                            country,
                                                         ),
                                                     ],
                                                 )
@@ -700,8 +680,8 @@ fun HomeScreen(
                                     Crossfade(
                                         targetState = chartLoading,
                                         label = "Chart",
-                                    ) { loading ->
-                                        if (!loading) {
+                                    ) { chartLoadingState ->
+                                        if (!chartLoadingState) {
                                             chart?.let {
                                                 ChartData(
                                                     chart = it,
@@ -751,6 +731,7 @@ fun HomeScreen(
             transitionSpec = {
                 fadeIn(tween(300)).togetherWith(fadeOut(tween(300)))
             },
+            label = "HomeTopBarAnimation",
         ) { target ->
             Column(
                 modifier =
@@ -776,8 +757,8 @@ fun HomeScreen(
                             ),
                 )
                 val createPinned = getPlatform() == Platform.Desktop || getScreenSizeInfo().let { it.wDP >= it.hDP }
-                val chipHeadFade by animateFloatAsState(if (chipRowState.canScrollBackward) 1f else 0f)
-                val chipTailFade by animateFloatAsState(if (chipRowState.canScrollForward) 1f else 0f)
+                val chipHeadFade by animateFloatAsState(if (chipRowState.canScrollBackward) 1f else 0f, label = "ChipHeadFade")
+                val chipTailFade by animateFloatAsState(if (chipRowState.canScrollForward) 1f else 0f, label = "ChipTailFade")
                 val createActions: @Composable () -> Unit = {
                     CreateActions(
                         backdrop = chipBackdrop,
@@ -1022,12 +1003,6 @@ private fun AccountAvatar(
 }
 
 private val LandscapeGridItemMaxWidth = 400.dp
-
-private fun HomeItem.isSongCardShelf(): Boolean =
-    itemsPerColumn == null &&
-        moreEndpoint == null &&
-        contents.isNotEmpty() &&
-        contents.all { it != null && !it.videoId.isNullOrEmpty() && it.homeCardAspectRatio() == 1f }
 
 @ExperimentalFoundationApi
 @Composable
