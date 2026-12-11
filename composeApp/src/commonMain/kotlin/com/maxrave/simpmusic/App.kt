@@ -13,12 +13,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -548,18 +553,10 @@ fun App(
                             exit = fadeOut(),
                         ) {
                             MiniPlayer(
-                                if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                                    Modifier
-                                        .height(56.dp)
-                                        .fillMaxWidth(0.65f)
-                                        .padding(horizontal = 12.dp)
-                                        .padding(bottom = 6.dp)
-                                } else {
-                                    Modifier
-                                        .wrapContentWidth()
-                                        .padding(bottom = 20.dp)
-                                        .height(60.dp)
-                                },
+                                Modifier
+                                    .wrapContentWidth()
+                                    .padding(bottom = 20.dp)
+                                    .height(60.dp),
                                 backdrop = backdrop,
                                 navController = navController,
                                 onClick = {
@@ -607,12 +604,49 @@ fun App(
                                             viewModel.reloadDestination(klass)
                                         }
                                     } else {
-                                        AppNavigationRail(
-                                            navController = navController,
-                                            showAnalyticsTab = showAnalyticsTab,
-                                            showMixForYouTab = showMixForYouTab,
-                                        ) { klass ->
-                                            viewModel.reloadDestination(klass)
+                                        Box(modifier = Modifier.fillMaxHeight()) {
+                                            AppNavigationRail(
+                                                navController = navController,
+                                                showAnalyticsTab = showAnalyticsTab,
+                                                showMixForYouTab = showMixForYouTab,
+                                            ) { klass ->
+                                                viewModel.reloadDestination(klass)
+                                            }
+                                            AnimatedVisibility(
+                                                visible = isShowMiniPlayer,
+                                                modifier =
+                                                    Modifier
+                                                        .align(Alignment.BottomStart)
+                                                        .width(184.dp)
+                                                        .windowInsetsPadding(
+                                                            WindowInsets.systemBars.only(
+                                                                WindowInsetsSides.Bottom + WindowInsetsSides.Start,
+                                                            ),
+                                                        ).padding(horizontal = 8.dp, vertical = 8.dp),
+                                                enter = fadeIn() + slideInHorizontally(),
+                                                exit = fadeOut(),
+                                            ) {
+                                                MiniPlayer(
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .height(92.dp),
+                                                    backdrop = backdrop,
+                                                    navController = navController,
+                                                    compactSidebar = true,
+                                                    onClick = {
+                                                        isShowNowPlaylistScreen = true
+                                                    },
+                                                    onClose = {
+                                                        viewModel.stopPlayer()
+                                                        viewModel.isServiceRunning = false
+                                                    },
+                                                    onOpenFullscreenLyrics = {
+                                                        viewModel.requestFullscreenLyrics()
+                                                        isShowNowPlaylistScreen = true
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -666,9 +700,6 @@ fun App(
                                                 },
                                             )
                                         }
-                                    }
-                                    if (!isDesktopShell) {
-                                        tabletMiniPlayer(Modifier.padding(innerPadding).align(Alignment.BottomCenter))
                                     }
                                 }
                             }
