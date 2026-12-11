@@ -1,23 +1,24 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -113,26 +114,25 @@ import com.maxrave.simpmusic.extension.getStringBlocking
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.extension.titleMarquee
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.icon.PlayArrow
+import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.BrowseDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
-import com.maxrave.simpmusic.ui.icon.PlayArrow
-import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalForceDarkText
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.album
 import simpmusic.composeapp.generated.resources.app_name
-import simpmusic.composeapp.generated.resources.live_badge
 import simpmusic.composeapp.generated.resources.description
+import simpmusic.composeapp.generated.resources.live_badge
 import simpmusic.composeapp.generated.resources.more
 import simpmusic.composeapp.generated.resources.play_all
 import simpmusic.composeapp.generated.resources.playlist
@@ -197,9 +197,8 @@ fun HomeItem(
 }
 
 /**
- * A Home shelf's header: the optional avatar, strapline and title, plus the one button YouTube
- * sends with the shelf — "More" (a browse page) or "Play all" (a watch endpoint). Every shelf
- * style uses it, so the two buttons look and behave the same everywhere.
+ * A Home shelf's header: the optional avatar and title, plus the one button YouTube
+ * sends with the shelf — "More" (a browse page) or "Play all" (a watch endpoint).
  */
 @Composable
 fun HomeSectionHeader(
@@ -211,26 +210,29 @@ fun HomeSectionHeader(
     val moreEndpoint = data.moreEndpoint
     Row(
         modifier =
-            if (channelId != null) {
-                Modifier
-                    .focusable(true)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable {
-                        navController.navigate(
-                            ArtistDestination(
-                                channelId = channelId,
-                            ),
-                        )
-                    }
-            } else if (moreEndpoint != null) {
-                // The section title carries the same endpoint as its "More" button, as on the web.
-                Modifier
-                    .focusable(true)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { navController.navigateToMoreEndpoint(moreEndpoint, data.title) }
-            } else {
-                Modifier
-            },
+            Modifier
+                .padding(top = 8.dp, bottom = 2.dp)
+                .then(
+                    if (channelId != null) {
+                        Modifier
+                            .focusable(true)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                navController.navigate(
+                                    ArtistDestination(
+                                        channelId = channelId,
+                                    ),
+                                )
+                            }
+                    } else if (moreEndpoint != null) {
+                        Modifier
+                            .focusable(true)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { navController.navigateToMoreEndpoint(moreEndpoint, data.title) }
+                    } else {
+                        Modifier
+                    },
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedVisibility(
@@ -249,12 +251,10 @@ fun HomeSectionHeader(
                 contentDescription = "",
                 placeholder = rememberHolderPainter(),
                 error = rememberHolderPainter(),
-                // The gap belongs to the picture: a shelf without one starts its title on the
-                // section's edge, where Quick picks and the other headers start theirs.
                 modifier =
                     Modifier
                         .padding(end = 10.dp)
-                        .size(36.dp)
+                        .size(34.dp)
                         .clip(
                             CircleShape,
                         ),
@@ -264,17 +264,12 @@ fun HomeSectionHeader(
             Modifier
                 .weight(1f),
         ) {
-            AnimatedVisibility(visible = (data.subtitle != null && data.subtitle != "")) {
-                Text(
-                    text = data.subtitle ?: "",
-                    style = typo().bodySmall,
-                )
-            }
             Text(
                 text = data.title,
-                style = typo().headlineMedium,
+                style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -290,11 +285,7 @@ fun HomeSectionHeader(
 }
 
 /**
- * The "More" / "Play all" button beside a section title. Material reserves 48dp around every
- * clickable and gives a button a 40dp minimum height, which made a header carrying this button
- * 20dp taller than one without it. This one is only its text plus 2dp above and below, so a header
- * with the button and a header without it stand the same height. Fingers still get a 48dp target:
- * Compose widens the touch bounds of anything smaller than that on its own.
+ * The "More" / "Play all" button beside a section title.
  */
 @Composable
 fun SectionHeaderButton(
@@ -304,7 +295,6 @@ fun SectionHeaderButton(
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         TextButton(
             onClick = onClick,
-            // Any non-zero minimum here keeps TextButton's own 40dp minimum height from applying.
             modifier = Modifier.defaultMinSize(minHeight = 1.dp),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
             colors =
@@ -319,8 +309,7 @@ fun SectionHeaderButton(
 
 /**
  * One shelf item, drawn as the card its ids call for, with Home's click handling: a song or video
- * starts its radio, anything else opens its page. Shared by Home's rows and the "More" page, so an
- * item behaves the same in both.
+ * starts its radio, anything else opens its page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -329,7 +318,6 @@ fun HomeContentCard(
     navController: NavController,
     viewModel: BaseViewModel,
     onLongClick: (Content) -> Unit,
-    // Every card fills its grid cell, as on the "More" page; Home's rows keep the fixed sizes.
     fillMaxWidth: Boolean = false,
 ) {
     val browseId = temp.browseId
@@ -344,7 +332,6 @@ fun HomeContentCard(
                 )
             }, data = temp, fillMaxWidth = fillMaxWidth)
         } else {
-            // A long press offers Like and Share for the playlist or radio without opening it.
             var showMenu by remember { mutableStateOf(false) }
             HomeItemContentPlaylist(
                 onClick = {
@@ -364,14 +351,10 @@ fun HomeContentCard(
                     onDismiss = { showMenu = false },
                     playlistId = playlistId,
                     playlistName = temp.title,
-                    // The id the card opens, which is also the id the playlist page saves under.
                     saveAs =
                         PlaylistEntity(
                             id = playlistId,
                             title = temp.title,
-                            // The card's own subtitle is every run YouTube sent joined ("Thế Anh Trần •
-                            // 9.8K views"); the author is its first part. `artists` cannot be used here:
-                            // on playlist cards it holds the view count.
                             author = temp.description?.substringBefore(" • ")?.trim()?.takeIf { it.isNotEmpty() },
                             thumbnails = temp.thumbnails.lastOrNull()?.url ?: "",
                         ),
@@ -423,12 +406,6 @@ fun HomeContentCard(
     }
 }
 
-/**
- * The card's hover play button. A song or video plays exactly as a tap on the card does, so every
- * one of them gets it. A playlist or album plays what YouTube's own play button points at, straight
- * from Home; a playlist card that came without one still plays by its id. Artists and podcasts,
- * which have nothing to play, get no button.
- */
 private fun Content.hoverPlay(viewModel: BaseViewModel): (() -> Unit)? {
     if (!videoId.isNullOrEmpty()) return { playRadio(viewModel) }
     val endpoint =
@@ -438,17 +415,10 @@ private fun Content.hoverPlay(viewModel: BaseViewModel): (() -> Unit)? {
     return { viewModel.playFromEndpoint(endpoint, title) }
 }
 
-// Android packs the Home-family cards tighter than Desktop: 8dp sides, so two artworks sit 16dp apart
-// instead of 20. Desktop keeps the values it was tuned with.
 private val compactCards = getPlatform() == Platform.Android
-private val cardSidePadding = if (compactCards) 8.dp else 10.dp
+private val cardSidePadding = if (compactCards) 6.dp else 10.dp
+private val defaultCardSize = if (compactCards) 144.dp else 160.dp
 
-/**
- * The tallest text block under a Home card's artwork — HomeItemSong's: 8dp, two title lines, and the
- * subtitle row (its line plus 6dp, or the 20dp explicit badge) — measured in this device's own text.
- * Android floors a card at artwork + this, so the tallest card in a row ends right under its subtitle.
- * Desktop keeps its fixed 70dp, measured where Skia counts Poppins' line gap; on Android that left ~10dp spare.
- */
 @Composable
 private fun cardTextBlockFloor(): Dp {
     val measurer = rememberTextMeasurer()
@@ -464,12 +434,6 @@ private fun cardTextBlockFloor(): Dp {
     }
 }
 
-/**
- * Spotify-style hover for a Home card: while the pointer is over it, or keyboard focus is on it,
- * the card sits on a faint onSurface tint and [HoverPlayButton] rises onto the artwork. Touch
- * screens never hover, so phones keep the plain card. Returns the card's modifier (it has to come
- * before the card's own focusable to see its focus) and whether the card is active.
- */
 @Composable
 internal fun rememberCardHover(enabled: Boolean): Pair<Modifier, Boolean> {
     val source = remember { MutableInteractionSource() }
@@ -488,10 +452,6 @@ internal fun rememberCardHover(enabled: Boolean): Pair<Modifier, Boolean> {
     return modifier to active
 }
 
-/**
- * Zooms a hovered Home card's artwork inside its own frame. It goes after the frame's clip, so the
- * picture grows while the frame stays put and never spills onto the next card in the row.
- */
 @Composable
 internal fun Modifier.hoverZoom(active: Boolean): Modifier {
     val scale by animateFloatAsState(
@@ -505,7 +465,6 @@ internal fun Modifier.hoverZoom(active: Boolean): Modifier {
     }
 }
 
-/** The theme-coloured play button of a hovered Home card, rising onto the artwork's corner. */
 @Composable
 internal fun BoxScope.HoverPlayButton(
     visible: Boolean,
@@ -538,10 +497,6 @@ internal fun BoxScope.HoverPlayButton(
     }
 }
 
-/**
- * The thumbnail shape [HomeContentCard] draws for [this]: 16:9 for the video card, square for every
- * other card. It mirrors the card's dispatch, so a layout can size a row before drawing it.
- */
 fun Content.homeCardAspectRatio(): Float {
     val opensPage = (playlistId != null || browseId != null) && videoId.isNullOrEmpty()
     val wide = thumbnails.firstOrNull()?.width != thumbnails.firstOrNull()?.height
@@ -566,11 +521,6 @@ internal fun Content.playRadio(viewModel: BaseViewModel) {
     )
 }
 
-/**
- * Opens what a section's "More" endpoint points to. YouTube names the page type on the endpoint, so
- * an album, playlist, artist or podcast opens its own screen; an unnamed one (`FEmusic_*`) is a
- * generic shelf page.
- */
 fun NavController.navigateToMoreEndpoint(
     endpoint: MoreEndpoint,
     title: String?,
@@ -603,11 +553,9 @@ fun NavController.navigateToMoreEndpoint(
 fun HomeItemContentPlaylist(
     onClick: () -> Unit,
     data: HomeContentType,
-    thumbSize: Dp = 160.dp,
+    thumbSize: Dp = defaultCardSize,
     forceDark: Boolean = LocalForceDarkText.current,
-    // Fill a grid cell instead of the fixed thumbSize, as Metrolist's browse grid does.
     fillMaxWidth: Boolean = false,
-    // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -628,12 +576,7 @@ fun HomeItemContentPlaylist(
         Column(
             modifier =
                 Modifier
-                    .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    // One floor for every home card, so a row mixing them stays one height. 70
-                    // covers the tallest text block among them, HomeItemSong's: 69.5dp when the
-                    // text engine counts Poppins' line gap (Skia on Desktop does), 65.8dp when not.
-                    // A cell-filling card has no such row to match and its artwork is narrower than
-                    // thumbSize, so the floor would only add empty space under every tile.
+                    .padding(start = cardSidePadding, top = 8.dp, end = cardSidePadding, bottom = 6.dp)
                     .then(if (fillMaxWidth) Modifier else Modifier.heightIn(min = thumbSize + if (compactCards) cardTextBlockFloor() else 70.dp)),
         ) {
             val thumb =
@@ -651,11 +594,6 @@ fun HomeItemContentPlaylist(
                     is ResultPlaylist -> data.thumbnails.lastOrNull()?.url
                     is PodcastsEntity -> data.thumbnail
                     is AlbumsResult -> data.thumbnails.lastOrNull()?.url
-                    // A recap owns no artwork; it borrows the month's own top song's, resolved
-                    // where the recap itself is (LibraryViewModel.getMonthlyRecaps).
-                    // Deliberately null: a recap has no artwork of its own, so it falls to
-                    // the title placeholder below — the same tile a local playlist without
-                    // a thumbnail gets. Same reason ChartItem above is null.
                     is MonthlyRecapItem -> null
                     else -> null
                 }
@@ -687,9 +625,6 @@ fun HomeItemContentPlaylist(
                                 )
                             }
 
-                            // A month whose top song has no artwork still has a name, and the
-                            // deterministic title tile reads as a playlist where the grey holder
-                            // reads as a failed load.
                             is MonthlyRecapItem -> {
                                 painterPlaylistThumbnail(
                                     data.title,
@@ -720,9 +655,6 @@ fun HomeItemContentPlaylist(
                                 )
                             }
 
-                            // A month whose top song has no artwork still has a name, and the
-                            // deterministic title tile reads as a playlist where the grey holder
-                            // reads as a failed load.
                             is MonthlyRecapItem -> {
                                 painterPlaylistThumbnail(
                                     data.title,
@@ -875,7 +807,6 @@ fun QuickPicksItem(
     widthDp: Dp,
     data: Content,
 ) {
-    val tag = "QuickPicksItem"
     Box(
         modifier =
             Modifier
@@ -892,7 +823,6 @@ fun QuickPicksItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    // 44dp artwork plus this padding is the grid's cell: 64dp, or 56dp on Android.
                     .padding(horizontal = 10.dp, vertical = if (compactCards) 6.dp else 10.dp),
         ) {
             AsyncImage(
@@ -922,9 +852,6 @@ fun QuickPicksItem(
                     ).align(Alignment.CenterVertically),
                 verticalArrangement = Arrangement.SpaceEvenly,
             ) {
-                // One line + marquee, NOT maxLines = 2: the parent LazyHorizontalGrid uses
-                // GridCells.Fixed(4) over a fixed 256.dp (224.dp on Android), so every cell is exactly 64.dp (56.dp) and a
-                // second title line pushes the artist row out of the cell, where the grid clips it.
                 Text(
                     text = data.title,
                     style = typo().titleSmall,
@@ -951,7 +878,7 @@ fun QuickPicksItem(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     item {
-                        androidx.compose.animation.AnimatedVisibility(visible = data.isExplicit == true) {
+                        AnimatedVisibility(visible = data.isExplicit == true) {
                             ExplicitBadge(
                                 modifier =
                                     Modifier
@@ -994,12 +921,11 @@ fun HomeItemSong(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     data: Content,
-    // Fill a grid cell instead of the fixed 160dp, as Metrolist's browse grid does.
     fillMaxWidth: Boolean = false,
-    // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
 ) {
-    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
+    val cardSize = defaultCardSize
+    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(cardSize)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
     Box(
         modifier =
@@ -1016,8 +942,8 @@ fun HomeItemSong(
         Column(
             modifier =
                 Modifier
-                    .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
+                    .padding(start = cardSidePadding, top = 8.dp, end = cardSidePadding, bottom = 6.dp)
+                    .heightIn(min = if (compactCards) cardSize + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb =
                 data.thumbnails.lastOrNull()?.url?.let {
@@ -1043,7 +969,7 @@ fun HomeItemSong(
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
-                            .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(160.dp))
+                            .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(cardSize))
                             .clip(
                                 ArtworkShape,
                             ).hoverZoom(hovered),
@@ -1105,13 +1031,13 @@ fun HomeItemVideo(
     onLongClick: () -> Unit,
     data: Content,
     forceDark: Boolean = LocalForceDarkText.current,
-    // Fill a grid cell instead of the fixed 284.5dp, as Metrolist's browse grid does.
     fillMaxWidth: Boolean = false,
-    // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
 ) {
+    val videoHeight = defaultCardSize
+    val videoWidth = if (compactCards) 256.dp else 284.5.dp
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(284.5.dp)
+    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(videoWidth)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
     Box(
         Modifier
@@ -1127,8 +1053,8 @@ fun HomeItemVideo(
         Column(
             modifier =
                 Modifier
-                    .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
+                    .padding(start = cardSidePadding, top = 8.dp, end = cardSidePadding, bottom = 6.dp)
+                    .heightIn(min = if (compactCards) videoHeight + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb = data.thumbnails.lastOrNull()?.url
             Box(Modifier.align(Alignment.CenterHorizontally)) {
@@ -1147,7 +1073,7 @@ fun HomeItemVideo(
                     contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
-                            .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.height(160.dp))
+                            .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.height(videoHeight))
                             .aspectRatio(16f / 9f)
                             .clip(
                                 ArtworkShape,
@@ -1170,7 +1096,6 @@ fun HomeItemVideo(
                 modifier = textWidth.padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Ahead of the channel name, where YouTube Music puts it.
                 if (data.isLive) LiveBadge(modifier = Modifier.padding(end = 6.dp))
                 Text(
                     text =
@@ -1200,11 +1125,6 @@ fun HomeItemVideo(
     }
 }
 
-/**
- * The red LIVE chip on a broadcast that is on air right now. Sized off the subtitle beside it
- * (bodySmall, 11sp) and kept a step smaller, as on the web — this app's labelSmall is 14sp
- * SemiBold, which made the chip taller than the line it sits on.
- */
 @Composable
 internal fun LiveBadge(modifier: Modifier = Modifier) {
     Text(
@@ -1214,7 +1134,6 @@ internal fun LiveBadge(modifier: Modifier = Modifier) {
         maxLines = 1,
         modifier =
             modifier
-                // YouTube's own live red, so the chip reads the same as on the web.
                 .background(LiveBadgeRed, RoundedCornerShape(2.dp))
                 .padding(horizontal = 3.dp),
     )
@@ -1228,11 +1147,11 @@ fun HomeItemArtist(
     onClick: () -> Unit,
     data: Content,
     forceDark: Boolean = LocalForceDarkText.current,
-    // Fill a grid cell instead of the fixed 160dp, as Metrolist's browse grid does.
     fillMaxWidth: Boolean = false,
 ) {
+    val cardSize = defaultCardSize
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
+    val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(cardSize)
     Box(
         Modifier
             .fillMaxSize()
@@ -1245,8 +1164,8 @@ fun HomeItemArtist(
         Column(
             modifier =
                 Modifier
-                    .padding(start = cardSidePadding, top = 10.dp, end = cardSidePadding, bottom = 6.dp)
-                    .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
+                    .padding(start = cardSidePadding, top = 8.dp, end = cardSidePadding, bottom = 6.dp)
+                    .heightIn(min = if (compactCards) cardSize + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb = data.thumbnails.lastOrNull()?.url
             AsyncImage(
@@ -1265,7 +1184,7 @@ fun HomeItemArtist(
                 modifier =
                     Modifier
                         .align(Alignment.CenterHorizontally)
-                        .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(160.dp))
+                        .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(cardSize))
                         .clip(
                             CircleShape,
                         ),
@@ -1306,7 +1225,6 @@ fun HomeItemArtist(
 fun MoodMomentAndGenreHomeItem(
     title: String,
     stripeColor: Long,
-    // Fill a grid cell instead of the fixed 160dp.
     fillMaxWidth: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -1324,9 +1242,6 @@ fun MoodMomentAndGenreHomeItem(
     ) {
         Row {
             Box(
-                // `solid.leftStripeColor` straight from the API (full ARGB). This used to be
-                // generateRandomColor(), which — being outside remember — rolled a new colour on
-                // every recomposition, so the stripes flickered while scrolling.
                 Modifier
                     .width(10.dp)
                     .height(64.dp)
@@ -1448,7 +1363,6 @@ fun ItemArtistChart(
     onClick: () -> Unit,
     data: ItemArtist,
     widthDp: Dp,
-    // The chart's podcast rows reuse this row: a square cover, and the author shown as-is.
     thumbnailShape: Shape = CircleShape,
     subtitle: String? = null,
 ) {
@@ -1694,8 +1608,6 @@ fun MoodAndGenresContentItem(
                 }
             items(itemList) { item ->
                 HomeItemContentPlaylist(onClick = {
-                    // The "Songs" shelf mixes tracks into a list that is otherwise all playlists,
-                    // so route by videoId: a track starts its radio, everything else opens a page.
                     val moodSong = item as? com.maxrave.domain.data.model.mood.moodmoments.Content
                     val songVideoId = moodSong?.videoId
                     if (moodSong != null && songVideoId != null) {
@@ -1744,8 +1656,11 @@ fun MoodAndGenresContentItem(
         }
     }
 }
+
 /**
- * Grelha 2 colunas × 3 linhas estilo Spotify no topo do ecrã inicial.
+ * Grelha de acesso rápido estilo Spotify:
+ * - 2 colunas × 4 linhas em vertical
+ * - 4 colunas × 2 linhas em horizontal
  */
 @Composable
 fun SpotifyQuickAccessGrid(
@@ -1754,28 +1669,31 @@ fun SpotifyQuickAccessGrid(
     viewModel: BaseViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val displayItems = items.take(6)
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val chunked = displayItems.chunked(2)
-        chunked.forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                rowItems.forEach { item ->
-                    Box(modifier = Modifier.weight(1f)) {
-                        SpotifyQuickCard(
-                            temp = item,
-                            navController = navController,
-                            viewModel = viewModel,
-                        )
+    val displayItems = items.take(8)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 560.dp) 4 else 2
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val chunked = displayItems.chunked(columns)
+            chunked.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowItems.forEach { item ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            SpotifyQuickCard(
+                                temp = item,
+                                navController = navController,
+                                viewModel = viewModel,
+                            )
+                        }
                     }
-                }
-                if (rowItems.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -1820,7 +1738,7 @@ fun SpotifyQuickCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(54.dp)
                 .then(hoverModifier)
                 .clip(RoundedCornerShape(4.dp))
                 .background(Color(0xFF282828))
@@ -1846,12 +1764,12 @@ fun SpotifyQuickCard(
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
-                        .size(56.dp)
+                        .size(54.dp)
                         .clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)),
             )
             Text(
                 text = temp.title,
-                style = typo().titleSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                style = typo().titleSmall.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold),
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
