@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -454,8 +455,9 @@ fun App(
         val desktopWindow = if (isLightScheme) desktopWindowLight else desktopWindowDark
         val desktopPanel =
             if (isLightScheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
+        val mobileBackground = if (isLightScheme) MaterialTheme.colorScheme.background else Color(0xFF121212)
 
-        val backdrop = rememberBackdrop(if (isDesktopShell) desktopPanel else MaterialTheme.colorScheme.background)
+        val backdrop = rememberBackdrop(if (isDesktopShell) desktopPanel else mobileBackground)
         Scaffold(
             modifier =
                 Modifier.pointerInput(Unit) {
@@ -469,7 +471,7 @@ fun App(
                     }
                 },
             containerColor =
-                if (isDesktopShell) desktopWindow else MaterialTheme.colorScheme.background,
+                if (isDesktopShell) desktopWindow else mobileBackground,
             bottomBar = {
                 if (!isTablet) {
                     AnimatedVisibility(
@@ -485,10 +487,10 @@ fun App(
                             ) {
                                 MiniPlayer(
                                     Modifier
-                                        .height(60.dp)
+                                        .height(56.dp)
                                         .fillMaxWidth()
                                         .padding(horizontal = 8.dp)
-                                        .padding(bottom = 4.dp),
+                                        .padding(bottom = 2.dp),
                                     backdrop = backdrop,
                                     navController = navController,
                                     onClick = {
@@ -548,13 +550,10 @@ fun App(
                             MiniPlayer(
                                 if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
                                     Modifier
-                                        .height(60.dp)
-                                        .fillMaxWidth(0.8f)
-                                        .padding(
-                                            horizontal = 12.dp,
-                                        ).padding(
-                                            bottom = 4.dp,
-                                        )
+                                        .height(56.dp)
+                                        .fillMaxWidth(0.65f)
+                                        .padding(horizontal = 12.dp)
+                                        .padding(bottom = 6.dp)
                                 } else {
                                     Modifier
                                         .wrapContentWidth()
