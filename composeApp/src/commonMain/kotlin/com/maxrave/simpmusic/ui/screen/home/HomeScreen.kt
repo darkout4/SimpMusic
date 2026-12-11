@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -972,6 +973,7 @@ private fun AccountAvatar(
             .clip(CircleShape)
             .then(modifier)
     if (signedIn && !thumbnailUrl.isNullOrBlank()) {
+        val placeholderPainter = rememberVectorPainter(SimpIcons.Person)
         AsyncImage(
             model =
                 ImageRequest
@@ -981,8 +983,8 @@ private fun AccountAvatar(
                     .diskCacheKey(thumbnailUrl)
                     .crossfade(true)
                     .build(),
-            placeholder = rememberHolderPainter(),
-            error = rememberHolderPainter(),
+            placeholder = placeholderPainter,
+            error = placeholderPainter,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             modifier = avatarModifier,
