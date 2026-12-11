@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -90,8 +88,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -112,7 +112,6 @@ import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.domain.utils.toTrack
-import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.HorizontalScrollBar
@@ -199,8 +198,6 @@ import simpmusic.composeapp.generated.resources.good_evening
 import simpmusic.composeapp.generated.resources.good_morning
 import simpmusic.composeapp.generated.resources.good_night
 import simpmusic.composeapp.generated.resources.guest
-import simpmusic.composeapp.generated.resources.let_s_pick_a_playlist_for_you
-import simpmusic.composeapp.generated.resources.let_s_start_with_a_radio
 import simpmusic.composeapp.generated.resources.log_in_to_YouTube
 import simpmusic.composeapp.generated.resources.log_in_warning
 import simpmusic.composeapp.generated.resources.mood
@@ -214,7 +211,6 @@ import simpmusic.composeapp.generated.resources.sad
 import simpmusic.composeapp.generated.resources.sleep
 import simpmusic.composeapp.generated.resources.top_artists
 import simpmusic.composeapp.generated.resources.warning
-import simpmusic.composeapp.generated.resources.what_is_best_choice_today
 import simpmusic.composeapp.generated.resources.workout
 
 private val HomeGlowOverflow = 64.dp
@@ -534,7 +530,6 @@ fun HomeScreen(
                                                 with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 4.dp,
                                             ),
                                         )
-                                        // Grelha de acesso rápido estilo Spotify (2x4 em vertical / 4x2 em horizontal)
                                         val quickItems =
                                             remember(homeShelves) {
                                                 homeShelves
@@ -1043,23 +1038,17 @@ fun QuickPicks(
                 }
             },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.let_s_start_with_a_radio),
-                    style = typo().bodySmall,
-                )
-                Text(
-                    text = stringResource(Res.string.quick_picks),
-                    style = typo().headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = if (compact) 0.dp else 5.dp),
-                )
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.quick_picks),
+                style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
             if (homeItem.playAllEndpoint != null) {
                 SectionHeaderButton(
                     text = stringResource(Res.string.play_all),
@@ -1123,26 +1112,22 @@ fun MoodMomentAndGenre(
         Modifier
             .padding(vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(Res.string.let_s_pick_a_playlist_for_you),
-            style = typo().bodyMedium,
-        )
         mood.sections.forEach { section ->
             val gridState = rememberLazyGridState()
             val flingBehavior = rememberSnapFlingBehavior(SnapLayoutInfoProvider(lazyGridState = gridState))
             Text(
                 text = section.title,
-                style = typo().headlineMedium,
+                style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp),
+                        .padding(top = 10.dp, bottom = 6.dp),
             )
             LazyHorizontalGrid(
-                rows = GridCells.Fixed(3),
-                modifier = Modifier.height(210.dp).mouseDragScroll(gridState, flingBehavior),
+                rows = GridCells.Fixed(2),
+                modifier = Modifier.height(184.dp).mouseDragScroll(gridState, flingBehavior),
                 state = gridState,
                 flingBehavior = flingBehavior,
             ) {
@@ -1170,22 +1155,16 @@ fun MoodMomentAndGenre(
 
 @Composable
 fun ChartTitle() {
-    Column {
-        Text(
-            text = stringResource(Res.string.what_is_best_choice_today),
-            style = typo().bodyMedium,
-        )
-        Text(
-            text = stringResource(Res.string.chart),
-            style = typo().headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 5.dp),
-        )
-    }
+    Text(
+        text = stringResource(Res.string.chart),
+        style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -1213,7 +1192,7 @@ fun ChartData(
         chart.listChartItem.forEach { item ->
             Text(
                 text = item.title,
-                style = typo().headlineMedium,
+                style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 modifier =
@@ -1248,7 +1227,7 @@ fun ChartData(
         }
         Text(
             text = stringResource(Res.string.top_artists),
-            style = typo().headlineMedium,
+            style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             modifier =
@@ -1288,7 +1267,7 @@ fun ChartData(
         chart.podcasts?.let { podcasts ->
             Text(
                 text = podcasts.title,
-                style = typo().headlineMedium,
+                style = typo().headlineMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 modifier =
