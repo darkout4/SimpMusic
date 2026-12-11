@@ -86,6 +86,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -104,14 +105,15 @@ import com.maxrave.common.SUPPORTED_LANGUAGE
 import com.maxrave.common.SUPPORTED_LOCATION
 import com.maxrave.common.SponsorBlockType
 import com.maxrave.common.VIDEO_QUALITY
-import com.maxrave.domain.extension.now
+import com.maxrave.domain.data.model.librarysync.LibrarySyncProblem
 import com.maxrave.domain.data.model.lyrics.RomanizationDictionaryState
 import com.maxrave.domain.data.model.lyrics.RomanizationLanguage
-import com.maxrave.domain.data.model.librarysync.LibrarySyncProblem
+import com.maxrave.domain.extension.now
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.repository.ImportProgress
 import com.maxrave.domain.utils.LocalResource
+import com.maxrave.domain.utils.Telemetry
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.AppIconStyle
@@ -121,17 +123,17 @@ import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.LibrarySyncDialog
 import com.maxrave.simpmusic.expect.ui.LoginSyncDialog
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
-import com.maxrave.simpmusic.expect.ui.syncedAgo
 import com.maxrave.simpmusic.expect.ui.filePickerResult
 import com.maxrave.simpmusic.expect.ui.fileSaverResult
 import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
 import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
 import com.maxrave.simpmusic.expect.ui.rememberLocalNetworkPermission
-import com.maxrave.simpmusic.extension.formatLocalTimestamp
+import com.maxrave.simpmusic.expect.ui.syncedAgo
 import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.extension.bytesToMB
 import com.maxrave.simpmusic.extension.displayString
+import com.maxrave.simpmusic.extension.formatLocalTimestamp
 import com.maxrave.simpmusic.extension.isTwoLetterCode
 import com.maxrave.simpmusic.extension.isValidProxyHost
 import com.maxrave.simpmusic.extension.titleMarquee
@@ -140,23 +142,23 @@ import com.maxrave.simpmusic.ui.component.ActionButton
 import com.maxrave.simpmusic.ui.component.AmbientThemeGlow
 import com.maxrave.simpmusic.ui.component.CenterLoadingBox
 import com.maxrave.simpmusic.ui.component.EndOfPage
+import com.maxrave.simpmusic.ui.component.LiquidGlassLook
 import com.maxrave.simpmusic.ui.component.LoadingDialog
 import com.maxrave.simpmusic.ui.component.LocalSettingSearch
 import com.maxrave.simpmusic.ui.component.RippleIconButton
 import com.maxrave.simpmusic.ui.component.SearchTextField
 import com.maxrave.simpmusic.ui.component.SettingGroup
 import com.maxrave.simpmusic.ui.component.SettingGroupShape
-import com.maxrave.simpmusic.ui.component.settingGroupBackground
 import com.maxrave.simpmusic.ui.component.SettingItem
 import com.maxrave.simpmusic.ui.component.searchKey
-import com.maxrave.simpmusic.ui.component.LiquidGlassLook
-import kotlin.math.abs
+import com.maxrave.simpmusic.ui.component.settingGroupBackground
 import com.maxrave.simpmusic.ui.component.settingShown
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
 import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.Error
 import com.maxrave.simpmusic.ui.icon.PeopleAlt
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
+import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.AppLogDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.CreditDestination
@@ -168,6 +170,7 @@ import com.maxrave.simpmusic.ui.theme.md_theme_dark_primary
 import com.maxrave.simpmusic.ui.theme.parseThemeColorHex
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.utils.VersionManager
+import com.maxrave.simpmusic.viewModel.AiModelsState
 import com.maxrave.simpmusic.viewModel.ImportViewModel
 import com.maxrave.simpmusic.viewModel.SettingAlertState
 import com.maxrave.simpmusic.viewModel.SettingBasicAlertState
@@ -197,6 +200,18 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.about_us
+import simpmusic.composeapp.generated.resources.add_an_account
+import simpmusic.composeapp.generated.resources.ai
+import simpmusic.composeapp.generated.resources.ai_api_key
+import simpmusic.composeapp.generated.resources.ai_model_id
+import simpmusic.composeapp.generated.resources.ai_model_id_required
+import simpmusic.composeapp.generated.resources.ai_model_list_unavailable
+import simpmusic.composeapp.generated.resources.ai_provider
+import simpmusic.composeapp.generated.resources.animated_artwork_info
+import simpmusic.composeapp.generated.resources.animated_lyrics_background
+import simpmusic.composeapp.generated.resources.animated_lyrics_background_description
+import simpmusic.composeapp.generated.resources.anonymous
 import simpmusic.composeapp.generated.resources.app_icon_close_warning
 import simpmusic.composeapp.generated.resources.app_icon_liquid_glass
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_dark
@@ -209,75 +224,35 @@ import simpmusic.composeapp.generated.resources.app_icon_option_old_school
 import simpmusic.composeapp.generated.resources.app_icon_option_pixel
 import simpmusic.composeapp.generated.resources.app_icon_pixel
 import simpmusic.composeapp.generated.resources.app_icon_title
-import simpmusic.composeapp.generated.resources.base_url
-import simpmusic.composeapp.generated.resources.configured
-import simpmusic.composeapp.generated.resources.custom_base_url
-import simpmusic.composeapp.generated.resources.custom_base_url_message
-import simpmusic.composeapp.generated.resources.custom_headers
-import simpmusic.composeapp.generated.resources.custom_headers_json
-import simpmusic.composeapp.generated.resources.custom_headers_message
-import simpmusic.composeapp.generated.resources.default_model_kilo
-import simpmusic.composeapp.generated.resources.headers_json
-import simpmusic.composeapp.generated.resources.intro_login_to_listenbrainz
-import simpmusic.composeapp.generated.resources.invalid_json_format
-import simpmusic.composeapp.generated.resources.invalid_url_format
-import simpmusic.composeapp.generated.resources.listenbrainz
-import simpmusic.composeapp.generated.resources.listenbrainz_scrobbling_info
-import simpmusic.composeapp.generated.resources.listenbrainz_token_empty
-import simpmusic.composeapp.generated.resources.listenbrainz_token_message
-import simpmusic.composeapp.generated.resources.listenbrainz_user_token
-import simpmusic.composeapp.generated.resources.log_in_to_listenbrainz
-import simpmusic.composeapp.generated.resources.log_out_from_listenbrainz
-import simpmusic.composeapp.generated.resources.not_set
-import simpmusic.composeapp.generated.resources.about_us
-import simpmusic.composeapp.generated.resources.add_an_account
-import simpmusic.composeapp.generated.resources.ai
-import simpmusic.composeapp.generated.resources.ai_api_key
-import simpmusic.composeapp.generated.resources.back_to_list
-import simpmusic.composeapp.generated.resources.other_ai_model
-import simpmusic.composeapp.generated.resources.search_ai_models
-import simpmusic.composeapp.generated.resources.search_settings
-import simpmusic.composeapp.generated.resources.ai_model_list_unavailable
-import simpmusic.composeapp.generated.resources.ai_model_id
-import com.maxrave.simpmusic.viewModel.AiModelsState
-import com.maxrave.simpmusic.ui.icon.Search
-import androidx.compose.ui.text.style.TextOverflow
-import simpmusic.composeapp.generated.resources.ai_model_id_required
-import simpmusic.composeapp.generated.resources.ai_provider
-import simpmusic.composeapp.generated.resources.anonymous
 import simpmusic.composeapp.generated.resources.app_log
 import simpmusic.composeapp.generated.resources.app_log_description
 import simpmusic.composeapp.generated.resources.app_name
-import simpmusic.composeapp.generated.resources.developer_option
 import simpmusic.composeapp.generated.resources.audio
 import simpmusic.composeapp.generated.resources.audio_delay
 import simpmusic.composeapp.generated.resources.audio_delay_description
-import simpmusic.composeapp.generated.resources.audio_reverb
-import simpmusic.composeapp.generated.resources.audio_reverb_description
 import simpmusic.composeapp.generated.resources.audio_eight_d
 import simpmusic.composeapp.generated.resources.audio_eight_d_description
-import simpmusic.composeapp.generated.resources.eight_d_unavailable
+import simpmusic.composeapp.generated.resources.audio_reverb
+import simpmusic.composeapp.generated.resources.audio_reverb_description
 import simpmusic.composeapp.generated.resources.author
 import simpmusic.composeapp.generated.resources.auto_backup
 import simpmusic.composeapp.generated.resources.auto_backup_description
 import simpmusic.composeapp.generated.resources.auto_check_for_update
 import simpmusic.composeapp.generated.resources.auto_check_for_update_description
-import simpmusic.composeapp.generated.resources.usage_statistics
-import simpmusic.composeapp.generated.resources.usage_statistics_description
-import com.maxrave.domain.utils.Telemetry
 import simpmusic.composeapp.generated.resources.auto_download_liked_songs
 import simpmusic.composeapp.generated.resources.auto_download_liked_songs_description
+import simpmusic.composeapp.generated.resources.back_to_list
 import simpmusic.composeapp.generated.resources.backup
 import simpmusic.composeapp.generated.resources.backup_downloaded
 import simpmusic.composeapp.generated.resources.backup_downloaded_description
 import simpmusic.composeapp.generated.resources.backup_frequency
 import simpmusic.composeapp.generated.resources.balance_media_loudness
+import simpmusic.composeapp.generated.resources.base_url
 import simpmusic.composeapp.generated.resources.better_lyrics
 import simpmusic.composeapp.generated.resources.blog_notification_description
 import simpmusic.composeapp.generated.resources.blog_notification_title
 import simpmusic.composeapp.generated.resources.buy_me_a_coffee
 import simpmusic.composeapp.generated.resources.cancel
-import simpmusic.composeapp.generated.resources.animated_artwork_info
 import simpmusic.composeapp.generated.resources.canvas_info
 import simpmusic.composeapp.generated.resources.categories_sponsor_block
 import simpmusic.composeapp.generated.resources.change
@@ -293,6 +268,7 @@ import simpmusic.composeapp.generated.resources.clear_listening_history_descript
 import simpmusic.composeapp.generated.resources.clear_listening_history_unpairs
 import simpmusic.composeapp.generated.resources.clear_player_cache
 import simpmusic.composeapp.generated.resources.clear_thumbnail_cache
+import simpmusic.composeapp.generated.resources.configured
 import simpmusic.composeapp.generated.resources.content
 import simpmusic.composeapp.generated.resources.content_country
 import simpmusic.composeapp.generated.resources.contributor_email
@@ -306,28 +282,30 @@ import simpmusic.composeapp.generated.resources.crossfade_duration
 import simpmusic.composeapp.generated.resources.crossfade_skip_album
 import simpmusic.composeapp.generated.resources.crossfade_skip_album_description
 import simpmusic.composeapp.generated.resources.custom_ai_model_id
+import simpmusic.composeapp.generated.resources.custom_base_url
+import simpmusic.composeapp.generated.resources.custom_base_url_message
 import simpmusic.composeapp.generated.resources.custom_color
+import simpmusic.composeapp.generated.resources.custom_headers
+import simpmusic.composeapp.generated.resources.custom_headers_json
+import simpmusic.composeapp.generated.resources.custom_headers_message
 import simpmusic.composeapp.generated.resources.custom_model_id_messages
 import simpmusic.composeapp.generated.resources.daily
 import simpmusic.composeapp.generated.resources.database
+import simpmusic.composeapp.generated.resources.default_model_kilo
 import simpmusic.composeapp.generated.resources.default_models
 import simpmusic.composeapp.generated.resources.description_and_licenses
 import simpmusic.composeapp.generated.resources.developer_blog
 import simpmusic.composeapp.generated.resources.developer_blog_tagline
+import simpmusic.composeapp.generated.resources.developer_option
 import simpmusic.composeapp.generated.resources.discord_integration
 import simpmusic.composeapp.generated.resources.donation
 import simpmusic.composeapp.generated.resources.download_quality
 import simpmusic.composeapp.generated.resources.downloaded_cache
+import simpmusic.composeapp.generated.resources.eight_d_unavailable
 import simpmusic.composeapp.generated.resources.enable_animated_artwork
 import simpmusic.composeapp.generated.resources.enable_canvas
 import simpmusic.composeapp.generated.resources.enable_liquid_glass_effect
 import simpmusic.composeapp.generated.resources.enable_liquid_glass_effect_description
-import simpmusic.composeapp.generated.resources.liquid_glass_clear
-import simpmusic.composeapp.generated.resources.liquid_glass_look
-import simpmusic.composeapp.generated.resources.liquid_glass_look_description
-import simpmusic.composeapp.generated.resources.liquid_glass_tinted
-import simpmusic.composeapp.generated.resources.scroll_long_text
-import simpmusic.composeapp.generated.resources.scroll_long_text_description
 import simpmusic.composeapp.generated.resources.enable_rich_presence
 import simpmusic.composeapp.generated.resources.enable_scrobbling
 import simpmusic.composeapp.generated.resources.enable_sponsor_block
@@ -337,10 +315,10 @@ import simpmusic.composeapp.generated.resources.equalizer_description
 import simpmusic.composeapp.generated.resources.equalizer_type
 import simpmusic.composeapp.generated.resources.equalizer_type_built_in
 import simpmusic.composeapp.generated.resources.equalizer_type_system
-import simpmusic.composeapp.generated.resources.follow_me_on_x
 import simpmusic.composeapp.generated.resources.free_space
 import simpmusic.composeapp.generated.resources.gemini
 import simpmusic.composeapp.generated.resources.guest
+import simpmusic.composeapp.generated.resources.headers_json
 import simpmusic.composeapp.generated.resources.help_build_lyrics_database
 import simpmusic.composeapp.generated.resources.help_build_lyrics_database_description
 import simpmusic.composeapp.generated.resources.http
@@ -354,12 +332,15 @@ import simpmusic.composeapp.generated.resources.import_result
 import simpmusic.composeapp.generated.resources.import_result_skipped
 import simpmusic.composeapp.generated.resources.intro_login_to_discord
 import simpmusic.composeapp.generated.resources.intro_login_to_lastfm
+import simpmusic.composeapp.generated.resources.intro_login_to_listenbrainz
 import simpmusic.composeapp.generated.resources.intro_login_to_spotify
 import simpmusic.composeapp.generated.resources.invalid
 import simpmusic.composeapp.generated.resources.invalid_api_key
 import simpmusic.composeapp.generated.resources.invalid_host
+import simpmusic.composeapp.generated.resources.invalid_json_format
 import simpmusic.composeapp.generated.resources.invalid_language_code
 import simpmusic.composeapp.generated.resources.invalid_port
+import simpmusic.composeapp.generated.resources.invalid_url_format
 import simpmusic.composeapp.generated.resources.keep_backups
 import simpmusic.composeapp.generated.resources.keep_backups_format
 import simpmusic.composeapp.generated.resources.keep_your_youtube_playlist_offline
@@ -370,20 +351,6 @@ import simpmusic.composeapp.generated.resources.language
 import simpmusic.composeapp.generated.resources.last_backup
 import simpmusic.composeapp.generated.resources.last_checked_at
 import simpmusic.composeapp.generated.resources.lastfm_integration
-import simpmusic.composeapp.generated.resources.limit_player_cache
-import simpmusic.composeapp.generated.resources.listening_history
-import simpmusic.composeapp.generated.resources.local_tracking_description
-import simpmusic.composeapp.generated.resources.local_tracking_title
-import simpmusic.composeapp.generated.resources.log_in_to_discord
-import simpmusic.composeapp.generated.resources.log_in_to_lastfm
-import simpmusic.composeapp.generated.resources.log_in_to_spotify
-import simpmusic.composeapp.generated.resources.log_out
-import simpmusic.composeapp.generated.resources.log_out_from_discord
-import simpmusic.composeapp.generated.resources.log_out_from_lastfm
-import simpmusic.composeapp.generated.resources.log_out_from_spotify
-import simpmusic.composeapp.generated.resources.log_out_warning
-import simpmusic.composeapp.generated.resources.logged_in
-import simpmusic.composeapp.generated.resources.logged_in_as
 import simpmusic.composeapp.generated.resources.library_sync_not_paired_android
 import simpmusic.composeapp.generated.resources.library_sync_not_paired_desktop
 import simpmusic.composeapp.generated.resources.library_sync_peer_not_synced
@@ -391,6 +358,31 @@ import simpmusic.composeapp.generated.resources.library_sync_peer_synced
 import simpmusic.composeapp.generated.resources.library_sync_send_logins_paired
 import simpmusic.composeapp.generated.resources.library_sync_title
 import simpmusic.composeapp.generated.resources.library_sync_windows_public
+import simpmusic.composeapp.generated.resources.limit_player_cache
+import simpmusic.composeapp.generated.resources.liquid_glass_clear
+import simpmusic.composeapp.generated.resources.liquid_glass_look
+import simpmusic.composeapp.generated.resources.liquid_glass_look_description
+import simpmusic.composeapp.generated.resources.liquid_glass_tinted
+import simpmusic.composeapp.generated.resources.listenbrainz
+import simpmusic.composeapp.generated.resources.listenbrainz_scrobbling_info
+import simpmusic.composeapp.generated.resources.listenbrainz_token_empty
+import simpmusic.composeapp.generated.resources.listenbrainz_token_message
+import simpmusic.composeapp.generated.resources.listenbrainz_user_token
+import simpmusic.composeapp.generated.resources.listening_history
+import simpmusic.composeapp.generated.resources.local_tracking_description
+import simpmusic.composeapp.generated.resources.local_tracking_title
+import simpmusic.composeapp.generated.resources.log_in_to_discord
+import simpmusic.composeapp.generated.resources.log_in_to_lastfm
+import simpmusic.composeapp.generated.resources.log_in_to_listenbrainz
+import simpmusic.composeapp.generated.resources.log_in_to_spotify
+import simpmusic.composeapp.generated.resources.log_out
+import simpmusic.composeapp.generated.resources.log_out_from_discord
+import simpmusic.composeapp.generated.resources.log_out_from_lastfm
+import simpmusic.composeapp.generated.resources.log_out_from_listenbrainz
+import simpmusic.composeapp.generated.resources.log_out_from_spotify
+import simpmusic.composeapp.generated.resources.log_out_warning
+import simpmusic.composeapp.generated.resources.logged_in
+import simpmusic.composeapp.generated.resources.logged_in_as
 import simpmusic.composeapp.generated.resources.login_sync_android_description
 import simpmusic.composeapp.generated.resources.login_sync_android_title
 import simpmusic.composeapp.generated.resources.login_sync_desktop_description
@@ -398,52 +390,37 @@ import simpmusic.composeapp.generated.resources.login_sync_desktop_title
 import simpmusic.composeapp.generated.resources.login_sync_section
 import simpmusic.composeapp.generated.resources.lrclib
 import simpmusic.composeapp.generated.resources.lyrics
-import simpmusic.composeapp.generated.resources.animated_lyrics_background
-import simpmusic.composeapp.generated.resources.animated_lyrics_background_description
 import simpmusic.composeapp.generated.resources.lyrics_background_pulse
 import simpmusic.composeapp.generated.resources.lyrics_background_pulse_description
 import simpmusic.composeapp.generated.resources.lyrics_background_pulse_needs_animated
-import simpmusic.composeapp.generated.resources.lyrics_style
 import simpmusic.composeapp.generated.resources.lyrics_offset
 import simpmusic.composeapp.generated.resources.lyrics_offset_invalid
 import simpmusic.composeapp.generated.resources.lyrics_offset_message
 import simpmusic.composeapp.generated.resources.lyrics_offset_value
 import simpmusic.composeapp.generated.resources.lyrics_romanization
 import simpmusic.composeapp.generated.resources.lyrics_romanization_description
-import simpmusic.composeapp.generated.resources.romanization_belarusian
-import simpmusic.composeapp.generated.resources.romanization_bulgarian
-import simpmusic.composeapp.generated.resources.romanization_chinese
-import simpmusic.composeapp.generated.resources.romanization_hindi
-import simpmusic.composeapp.generated.resources.romanization_japanese
-import simpmusic.composeapp.generated.resources.romanization_japanese_dict_downloading
-import simpmusic.composeapp.generated.resources.romanization_japanese_dict_failed
-import simpmusic.composeapp.generated.resources.romanization_korean
-import simpmusic.composeapp.generated.resources.romanization_kyrgyz
-import simpmusic.composeapp.generated.resources.romanization_macedonian
-import simpmusic.composeapp.generated.resources.romanization_punjabi
-import simpmusic.composeapp.generated.resources.romanization_russian
-import simpmusic.composeapp.generated.resources.romanization_serbian
-import simpmusic.composeapp.generated.resources.romanization_ukrainian
+import simpmusic.composeapp.generated.resources.lyrics_style
 import simpmusic.composeapp.generated.resources.lyrics_style_apple_music
 import simpmusic.composeapp.generated.resources.lyrics_style_classic
 import simpmusic.composeapp.generated.resources.main_lyrics_provider
 import simpmusic.composeapp.generated.resources.manage_your_youtube_accounts
-import simpmusic.composeapp.generated.resources.maxrave_dev
 import simpmusic.composeapp.generated.resources.monthly
 import simpmusic.composeapp.generated.resources.never
 import simpmusic.composeapp.generated.resources.no_account
 import simpmusic.composeapp.generated.resources.normalize_volume
 import simpmusic.composeapp.generated.resources.not_available_while_casting
+import simpmusic.composeapp.generated.resources.not_set
 import simpmusic.composeapp.generated.resources.now_playing_style
 import simpmusic.composeapp.generated.resources.now_playing_style_apple_music
-import simpmusic.composeapp.generated.resources.now_playing_style_soundcloud
 import simpmusic.composeapp.generated.resources.now_playing_style_m3_expressive
+import simpmusic.composeapp.generated.resources.now_playing_style_soundcloud
 import simpmusic.composeapp.generated.resources.now_playing_style_spotify
 import simpmusic.composeapp.generated.resources.ok
 import simpmusic.composeapp.generated.resources.open_system_equalizer
 import simpmusic.composeapp.generated.resources.openai
 import simpmusic.composeapp.generated.resources.openai_api_compatible
 import simpmusic.composeapp.generated.resources.original_audio
+import simpmusic.composeapp.generated.resources.other_ai_model
 import simpmusic.composeapp.generated.resources.other_app
 import simpmusic.composeapp.generated.resources.play_explicit_content
 import simpmusic.composeapp.generated.resources.play_explicit_content_description
@@ -466,22 +443,40 @@ import simpmusic.composeapp.generated.resources.proxy_username_message
 import simpmusic.composeapp.generated.resources.quality
 import simpmusic.composeapp.generated.resources.radio_audio_only
 import simpmusic.composeapp.generated.resources.radio_audio_only_description
-import simpmusic.composeapp.generated.resources.skip_ai_artists
-import simpmusic.composeapp.generated.resources.skip_ai_artists_description
 import simpmusic.composeapp.generated.resources.requires_android_12
 import simpmusic.composeapp.generated.resources.restore_your_data
 import simpmusic.composeapp.generated.resources.restore_your_saved_data
 import simpmusic.composeapp.generated.resources.rich_presence_info
+import simpmusic.composeapp.generated.resources.romanization_belarusian
+import simpmusic.composeapp.generated.resources.romanization_bulgarian
+import simpmusic.composeapp.generated.resources.romanization_chinese
+import simpmusic.composeapp.generated.resources.romanization_hindi
+import simpmusic.composeapp.generated.resources.romanization_japanese
+import simpmusic.composeapp.generated.resources.romanization_japanese_dict_downloading
+import simpmusic.composeapp.generated.resources.romanization_japanese_dict_failed
+import simpmusic.composeapp.generated.resources.romanization_korean
+import simpmusic.composeapp.generated.resources.romanization_kyrgyz
+import simpmusic.composeapp.generated.resources.romanization_macedonian
+import simpmusic.composeapp.generated.resources.romanization_punjabi
+import simpmusic.composeapp.generated.resources.romanization_russian
+import simpmusic.composeapp.generated.resources.romanization_serbian
+import simpmusic.composeapp.generated.resources.romanization_ukrainian
 import simpmusic.composeapp.generated.resources.save
 import simpmusic.composeapp.generated.resources.save_all_your_playlist_data
 import simpmusic.composeapp.generated.resources.save_playback_state
 import simpmusic.composeapp.generated.resources.save_shuffle_and_repeat_mode
+import simpmusic.composeapp.generated.resources.scroll_long_text
+import simpmusic.composeapp.generated.resources.scroll_long_text_description
 import simpmusic.composeapp.generated.resources.scrobbling_info
+import simpmusic.composeapp.generated.resources.search_ai_models
+import simpmusic.composeapp.generated.resources.search_settings
 import simpmusic.composeapp.generated.resources.send_back_listening_data_to_google
 import simpmusic.composeapp.generated.resources.set
 import simpmusic.composeapp.generated.resources.settings
 import simpmusic.composeapp.generated.resources.signed_in
 import simpmusic.composeapp.generated.resources.simpmusic_lyrics
+import simpmusic.composeapp.generated.resources.skip_ai_artists
+import simpmusic.composeapp.generated.resources.skip_ai_artists_description
 import simpmusic.composeapp.generated.resources.skip_no_music_part
 import simpmusic.composeapp.generated.resources.skip_silent
 import simpmusic.composeapp.generated.resources.skip_sponsor_part_of_video
@@ -505,8 +500,8 @@ import simpmusic.composeapp.generated.resources.theme_color
 import simpmusic.composeapp.generated.resources.theme_color_custom
 import simpmusic.composeapp.generated.resources.theme_color_default
 import simpmusic.composeapp.generated.resources.theme_color_wallpaper
-import simpmusic.composeapp.generated.resources.theme_mode_dark
 import simpmusic.composeapp.generated.resources.theme_mode_amoled
+import simpmusic.composeapp.generated.resources.theme_mode_dark
 import simpmusic.composeapp.generated.resources.theme_mode_light
 import simpmusic.composeapp.generated.resources.theme_mode_system
 import simpmusic.composeapp.generated.resources.third_party_libraries
@@ -516,6 +511,8 @@ import simpmusic.composeapp.generated.resources.translation_language_message
 import simpmusic.composeapp.generated.resources.unknown
 import simpmusic.composeapp.generated.resources.update_channel
 import simpmusic.composeapp.generated.resources.upload_your_listening_history_to_youtube_music_server_it_will_make_yt_music_recommendation_system_better_working_only_if_logged_in
+import simpmusic.composeapp.generated.resources.usage_statistics
+import simpmusic.composeapp.generated.resources.usage_statistics_description
 import simpmusic.composeapp.generated.resources.use_ai_translation
 import simpmusic.composeapp.generated.resources.use_ai_translation_description
 import simpmusic.composeapp.generated.resources.use_system_font
@@ -534,6 +531,7 @@ import simpmusic.composeapp.generated.resources.youtube_account
 import simpmusic.composeapp.generated.resources.youtube_subtitle_language
 import simpmusic.composeapp.generated.resources.youtube_subtitle_language_message
 import simpmusic.composeapp.generated.resources.youtube_transcript
+import kotlin.math.abs
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -582,9 +580,6 @@ fun SettingScreen(
             }
         }
 
-    // Import playlists converted on the web. filePickerResult offers every file type, because a
-    // converted .json arrives with whatever MIME its source assigned it, and an application/json
-    // filter would hide it on some hosts.
     val importViewModel: ImportViewModel = koinViewModel()
     val importState by importViewModel.importState.collectAsStateWithLifecycle()
     val importLauncher =
@@ -617,7 +612,7 @@ fun SettingScreen(
     val sendData by remember { viewModel.sendBackToGoogle.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val normalizeVolume by remember { viewModel.normalizeVolume.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val skipSilent by remember { viewModel.skipSilent.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
-    val savePlaybackState by remember { viewModel.savedPlaybackState.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
+    val savePlaybackState by viewModel.savedPlaybackState.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val killServiceOnExit by remember { viewModel.killServiceOnExit.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = true)
     val mainLyricsProvider by viewModel.mainLyricsProvider.collectAsStateWithLifecycle()
     val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsStateWithLifecycle()
@@ -646,8 +641,6 @@ fun SettingScreen(
     val autoCheckUpdate by viewModel.autoCheckUpdate.collectAsStateWithLifecycle()
     val usageStatistics by viewModel.usageStatistics.collectAsStateWithLifecycle()
     val aiProvider by viewModel.aiProvider.collectAsStateWithLifecycle()
-    // Stored provider → its name, in the order the picker lists them: OpenAI and Gemini, the presets,
-    // then the compatible endpoint the user configures.
     val aiProviderNames =
         buildMap {
             put(DataStoreManager.AI_PROVIDER_OPENAI, stringResource(Res.string.openai))
@@ -709,8 +702,7 @@ fun SettingScreen(
 
     val isCheckingUpdate by sharedViewModel.isCheckingUpdate.collectAsStateWithLifecycle()
 
-    val hazeState =
-        rememberHazeState()
+    val hazeState = rememberHazeState()
 
     val checkForUpdateSubtitle by remember {
         derivedStateOf {
@@ -751,13 +743,8 @@ fun SettingScreen(
     }
 
     val settingListState = rememberLazyListState()
-    // What is typed in the search field at the top of the list. Every row and group filters itself
-    // against it through LocalSettingSearch, so nothing below has to know the search exists.
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchText = remember(searchQuery) { searchKey(searchQuery.trim()) }
-    // The toolbar is part of the list and scrolls away with it; a pinned, frosted copy takes over
-    // once the Devices group has gone under it — Playlist's and Artist's way. The group's height
-    // (top padding, header, card) is the scroll that carries it fully under the bar.
     var devicesGroupHeightPx by remember { mutableIntStateOf(0) }
     val showPinnedBar by remember {
         derivedStateOf {
@@ -765,14 +752,7 @@ fun SettingScreen(
                 settingListState.firstVisibleItemScrollOffset > devicesGroupHeightPx
         }
     }
-    // The list's side margin, which the in-list toolbar stretches back across.
     val listSidePadding = 16.dp
-    // Home-family ambient ground, and like Home's it SCROLLS AWAY with the content instead of
-    // hanging off the ceiling. Still a sibling (so it sits behind the floating bar), but its draw
-    // rides the list: exact tracking while item 0 is on screen, parked off-screen after. Item 0 is
-    // taller than the glow, so the glow has fully left before the branch ever switches — no jump.
-    // graphicsLayer reads the state in the DRAW phase, so scrolling redraws without recomposing.
-    // Tinted with the app's own primary rather than the song playing: this page is about the app.
     AmbientThemeGlow(
         tint = MaterialTheme.colorScheme.primary,
         modifier =
@@ -796,11 +776,6 @@ fun SettingScreen(
         ) {
             item(key = "user_interface") {
                 Column {
-                    // Was its own item. Folded in so item 0 is taller than the glow — the glow's
-                    // translation tracks item 0's offset exactly and parks once it scrolls past, and a
-                    // 64dp item 0 would have switched branches while the glow was still half-visible.
-                    // The toolbar's in-list copy, stretched across the list's side margin so it sits exactly
-                    // where the pinned copy appears; the list's top padding already clears the status bar.
                     SettingTopBar(
                         onBack = { navController.navigateUp() },
                         windowInsets = WindowInsets(0),
@@ -817,12 +792,9 @@ fun SettingScreen(
                         onQueryChange = { searchQuery = it },
                         placeholder = stringResource(Res.string.search_settings),
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        // The groups' own corner and fill, so the field reads as one of them.
                         shape = SettingGroupShape,
                         containerColor = settingGroupBackground(),
                     )
-                    // Above every section, and inside item 0 rather than an item of its own, for the
-                    // glow reason above.
                     SettingGroup(
                         title = stringResource(Res.string.login_sync_section),
                         modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
@@ -899,11 +871,6 @@ fun SettingScreen(
                                 )
                             },
                         )
-                        // The Apple Music treatments ARE the blur — the frosted page behind the player, and
-                        // the depth of field on the lyrics — and Modifier.blur is a documented no-op below
-                        // Android 12, so on an older device they render as a flat, wrong-looking version of
-                        // themselves. The requirement is spelled out on the option itself rather than left
-                        // for the user to discover after switching.
                         val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
                         val nowPlayingStyleLabels =
                             listOf(
@@ -936,8 +903,6 @@ fun SettingScreen(
                                 )
                             },
                         )
-                        // Android only: the launcher entry is an activity-alias the app switches, and
-                        // Desktop keeps its packaged icon, so there currentAppIcon() is null and the row is gone.
                         val appIcon = remember { currentAppIcon() }
                         appIcon?.let { current ->
                             val appIconOptions =
@@ -965,21 +930,22 @@ fun SettingScreen(
                                                     val selected = state.selectOne?.getSelected()
                                                     appIconOptions.firstOrNull { it.second == selected }?.first?.let { style ->
                                                         if (style != current) {
-                                                            // iOS switches the icon in place and shows its own notice: nothing closes.
-                                                            if (getPlatform() == Platform.iOS) setAppIcon(style) else
-                                                            // The switch closes the app, so ask first, as a language change does.
-                                                            viewModel.setBasicAlertData(
-                                                                SettingBasicAlertState(
-                                                                    title = runBlocking { getString(Res.string.warning) },
-                                                                    message = runBlocking { getString(Res.string.app_icon_close_warning) },
-                                                                    confirm =
-                                                                        runBlocking { getString(Res.string.change) } to {
-                                                                            viewModel.setBasicAlertData(null)
-                                                                            setAppIcon(style)
-                                                                        },
-                                                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                                                ),
-                                                            )
+                                                            if (getPlatform() == Platform.iOS) {
+                                                                setAppIcon(style)
+                                                            } else {
+                                                                viewModel.setBasicAlertData(
+                                                                    SettingBasicAlertState(
+                                                                        title = runBlocking { getString(Res.string.warning) },
+                                                                        message = runBlocking { getString(Res.string.app_icon_close_warning) },
+                                                                        confirm =
+                                                                            runBlocking { getString(Res.string.change) } to {
+                                                                                viewModel.setBasicAlertData(null)
+                                                                                setAppIcon(style)
+                                                                            },
+                                                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                                                    ),
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 },
@@ -989,9 +955,6 @@ fun SettingScreen(
                                 },
                             )
                         }
-                        // Hidden outright below Android 12 rather than offered with one option: the Apple
-                        // Music treatment IS the blur, and Modifier.blur is a documented no-op there, so
-                        // the choice would be between Classic and a broken-looking Classic.
                         if (isLyricsBlurSupported()) {
                             val lyricsStyleLabels =
                                 listOf(
@@ -1022,8 +985,6 @@ fun SettingScreen(
                                     )
                                 },
                             )
-                            // Same Android 12 gate as the style above: the background is a blur too, and without
-                            // one it would show four turning squares of artwork.
                             SettingItem(
                                 title = stringResource(Res.string.animated_lyrics_background),
                                 subtitle = stringResource(Res.string.animated_lyrics_background_description),
@@ -1044,10 +1005,6 @@ fun SettingScreen(
                             )
                         }
 
-                        // Independent of BOTH style settings, and not gated on Android 12: this changes
-                        // what the words SAY, not how they are drawn, so it applies to every style on
-                        // every version. Sits next to them because a user looking for "something about
-                        // lyrics" looks in one place.
                         val romanizationLabels =
                             listOf(
                                 RomanizationLanguage.JAPANESE to stringResource(Res.string.romanization_japanese),
@@ -1066,19 +1023,12 @@ fun SettingScreen(
                         val romanizationSelected = RomanizationLanguage.parse(romanizationStored)
                         SettingItem(
                             title = stringResource(Res.string.lyrics_romanization),
-                            // Two different jobs for one line. Off, the row has to explain what the
-                            // feature IS — nobody guesses "romanization" from the title alone. On, the only
-                            // question worth answering at a glance is which of the twelve are picked, and
-                            // the explanation has served its purpose.
                             subtitle =
                                 if (romanizationSelected.isEmpty()) {
                                     stringResource(Res.string.lyrics_romanization_description)
                                 } else {
                                     val selectedNames =
                                         romanizationLabels.filter { it.first in romanizationSelected }.joinToString(", ") { it.second }
-                                    // Japanese is the one language with a dictionary pack to fetch; while
-                                    // that is in flight — or has failed — the row says so, instead of
-                                    // listing Japanese as if it were already live.
                                     when {
                                         RomanizationLanguage.JAPANESE !in romanizationSelected -> selectedNames
                                         japaneseDictionaryState == RomanizationDictionaryState.DOWNLOADING ->
@@ -1092,11 +1042,6 @@ fun SettingScreen(
                                 viewModel.setAlertData(
                                     SettingAlertState(
                                         title = runBlocking { getString(Res.string.lyrics_romanization) },
-                                        // NO `message` here, deliberately. The dialog picks its body with
-                                        // an if/else-if chain that tests `message` FIRST, and that branch
-                                        // renders only the text and an optional textField — a multipleSelect
-                                        // passed alongside it is never reached, so the dialog came up with
-                                        // the description and no languages at all.
                                         multipleSelect =
                                             SettingAlertState.SelectData(
                                                 listSelect =
@@ -1110,9 +1055,6 @@ fun SettingScreen(
                                                 val languages =
                                                     romanizationLabels.filter { it.second in chosen }.map { it.first }.toSet()
                                                 sharedViewModel.setRomanizationLanguages(languages)
-                                                // Japanese needs its dictionary pack on disk. A no-op when
-                                                // it is already there (or bundled, as on Desktop) — and the
-                                                // retry after a FAILED attempt is simply confirming again.
                                                 if (RomanizationLanguage.JAPANESE in languages) {
                                                     viewModel.downloadJapaneseDictionaryIfNeeded()
                                                 }
@@ -1281,7 +1223,6 @@ fun SettingScreen(
                                         SettingAlertState.TextFieldData(
                                             label = runBlocking { getString(Res.string.preferred_audio_language) },
                                             value = preferredAudioLanguage,
-                                            // Empty is valid here: it means "original audio".
                                             verifyCodeBlock = {
                                                 (it.isEmpty() || it.isTwoLetterCode()) to
                                                     runBlocking { getString(Res.string.invalid_language_code) }
@@ -1397,7 +1338,6 @@ fun SettingScreen(
                         smallSubtitle = true,
                         switch = (autoDownloadLikedSongs to { viewModel.setAutoDownloadLikedSongs(it) }),
                     )
-                    // Smart downloads are Android and iOS only.
                     if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
                         SettingItem(
                             title = stringResource(Res.string.smart_downloads),
@@ -1411,8 +1351,6 @@ fun SettingScreen(
                                 ),
                             smallSubtitle = true,
                             switch = (smartDownloadsEnabled to { viewModel.setSmartDownloadsEnabled(it) }),
-                            // Songs are picked from local tracking, so it gates switching on. Switching off
-                            // stays possible without it, or the downloaded songs could not be cleared.
                             isEnable = localTrackingEnabled || smartDownloadsEnabled,
                         )
                         if (smartDownloadsEnabled) {
@@ -1465,10 +1403,6 @@ fun SettingScreen(
                         subtitle = stringResource(Res.string.sync_follow_to_youtube_description),
                         smallSubtitle = true,
                         switch = (syncFollowToYouTube to { viewModel.setSyncFollowToYouTube(it) }),
-                        // Writing to someone's YouTube account needs a session, so the row is dead
-                        // while signed out. Clearing the stored flag is NOT done from here: the reset
-                        // belongs to the logout itself (SettingsViewModel.setUsedAccount /
-                        // logOutAllYouTube), which runs whether or not Settings is ever opened.
                         isEnable = loggedIn == DataStoreManager.TRUE,
                     )
                     SettingItem(
@@ -1667,7 +1601,6 @@ fun SettingScreen(
                 }
             }
             if (getPlatform() == Platform.iOS) {
-                // iOS has no system equalizer to choose, so its Audio group carries only the two switches.
                 item(key = "audio") {
                     SettingGroup(title = stringResource(Res.string.audio)) {
                         SettingItem(
@@ -1746,10 +1679,6 @@ fun SettingScreen(
             }
             item(key = "playback") {
                 SettingGroup(title = stringResource(Res.string.playback)) {
-                    // Under Playback rather than Audio because that whole group sits inside an
-                    // Android-only branch — "Open system equalizer" is an Android feature — and this
-                    // one is on both platforms: mpv's `af` chain on Desktop, an AudioProcessor in the
-                    // Media3 sink on Android, driven from the same stored curve.
                     AnimatedVisibility(visible = getPlatform() != Platform.Android || equalizerType != DataStoreManager.EQUALIZER_TYPE_SYSTEM) {
                         Column {
                             SettingItem(
@@ -1758,10 +1687,6 @@ fun SettingScreen(
                                 smallSubtitle = true,
                                 switch = (equalizerEnabled to { viewModel.setEqualizerEnabled(it) }),
                             )
-                            // Only while on. A curve that visibly does nothing is worse than no curve —
-                            // and the stored bands survive the switch, so turning it back on returns to
-                            // the shape the user built rather than to flat.
-                            // The panels below follow their row in a search, so they never show without it.
                             AnimatedVisibility(
                                 visible =
                                     equalizerEnabled &&
@@ -1771,18 +1696,12 @@ fun SettingScreen(
                             }
                         }
                     }
-                    // Beside the equalizer rather than in its own group: all three are the same kind of
-                    // thing — one stored setting reshaping the audio on both backends — and a user
-                    // hunting for "reverb" looks wherever the sound settings are, not under a heading
-                    // they have to guess.
                     SettingItem(
                         title = stringResource(Res.string.audio_delay),
                         subtitle = stringResource(Res.string.audio_delay_description),
                         smallSubtitle = true,
                         switch = (delayEnabled to { viewModel.setDelayEnabled(it) }),
                     )
-                    // Only while on, like the curve — and the three values survive the switch, so
-                    // turning it back on returns to the echo the user dialled in.
                     AnimatedVisibility(
                         visible = delayEnabled && settingShown(stringResource(Res.string.audio_delay), stringResource(Res.string.audio_delay_description)),
                     ) {
@@ -1794,7 +1713,6 @@ fun SettingScreen(
                         smallSubtitle = true,
                         switch = (reverbEnabled to { viewModel.setReverbEnabled(it) }),
                     )
-                    // Same again: the room and the wet level outlive the switch.
                     AnimatedVisibility(
                         visible = reverbEnabled && settingShown(stringResource(Res.string.audio_reverb), stringResource(Res.string.audio_reverb_description)),
                     ) {
@@ -1810,7 +1728,6 @@ fun SettingScreen(
                             },
                         smallSubtitle = true,
                         switch = (eightDEnabled to viewModel::setEightDEnabled),
-                        // A saved on-state may still be switched off when the native filter is absent.
                         isEnable = !castState.isRemote && (eightDAvailable || eightDEnabled),
                     )
                     AnimatedVisibility(
@@ -1834,7 +1751,6 @@ fun SettingScreen(
                             switch = (killServiceOnExit to { viewModel.setKillServiceOnExit(it) }),
                         )
                     }
-                    // Crossfade (all platforms)
                     SettingItem(
                         title = stringResource(Res.string.crossfade),
                         subtitle =
@@ -1911,7 +1827,6 @@ fun SettingScreen(
                                     )
                                 },
                             )
-    //                        if (getPlatform() == Platform.Android) {
                             SettingItem(
                                 title = stringResource(Res.string.crossfade_dj_mode),
                                 subtitle =
@@ -1936,14 +1851,10 @@ fun SettingScreen(
                                 switch = ((crossfadeSkipAlbum) to { viewModel.setCrossfadeSkipAlbum(it) }),
                                 isEnable = !castState.isRemote,
                             )
-    //                        }
                         }
                     }
                 }
             }
-            // Deliberately not part of "storage" further down, which is Android-only: tracking and the
-            // rows it leaves behind exist on Desktop just the same. The switch that produces the history
-            // and the button that erases it belong together.
             item(key = "listening_history") {
                 SettingGroup(title = stringResource(Res.string.listening_history)) {
                     SettingItem(
@@ -2032,16 +1943,11 @@ fun SettingScreen(
                             viewModel.setAlertData(
                                 SettingAlertState(
                                     title = runBlocking { getString(Res.string.lyrics_offset) },
-                                    // The dialog renders its text field INSIDE the `message != null`
-                                    // branch, so a state carrying a textField and no message opens an
-                                    // empty box with no error anywhere.
                                     message = runBlocking { getString(Res.string.lyrics_offset_message) },
                                     textField =
                                         SettingAlertState.TextFieldData(
                                             label = runBlocking { getString(Res.string.lyrics_offset) },
                                             value = lyricsOffsetMs.toString(),
-                                            // Only that it is a whole number — no range. How far a
-                                            // listener's own audio path lags is theirs to say.
                                             verifyCodeBlock = {
                                                 (it.trim().toIntOrNull() != null) to
                                                     runBlocking { getString(Res.string.lyrics_offset_invalid) }
@@ -2230,7 +2136,6 @@ fun SettingScreen(
                         title = stringResource(Res.string.custom_ai_model_id),
                         subtitle =
                             customModelId.ifEmpty {
-                                // Presets have no default model, except Kilo.
                                 if (aiProvider == DataStoreManager.AI_PROVIDER_KILO) {
                                     stringResource(Res.string.default_model_kilo)
                                 } else if (aiProvider in DataStoreManager.AI_PROVIDER_PRESETS) {
@@ -2245,7 +2150,6 @@ fun SettingScreen(
                             showAiModelPicker = true
                         },
                     )
-                    // Custom OpenAI Base URL - only show when Custom OpenAI is selected
                     if (aiProvider == DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI) {
                         val defaultBaseUrl = "https://api.openai.com/v1/"
                         val customBaseUrlTitle = stringResource(Res.string.custom_base_url)
@@ -2255,7 +2159,6 @@ fun SettingScreen(
                         val customHeadersJsonTitle = stringResource(Res.string.custom_headers_json)
                         val headersJsonLabel = stringResource(Res.string.headers_json)
                         val invalidJsonFormat = stringResource(Res.string.invalid_json_format)
-                        // The example JSON stays out of the translated text, so no translation can break it.
                         val customHeadersMessage =
                             stringResource(Res.string.custom_headers_message) + "\n{\"key1\":\"value1\",\"key2\":\"value2\"}"
                         SettingItem(
@@ -2301,7 +2204,6 @@ fun SettingScreen(
                                                         true to null
                                                     } else {
                                                         try {
-                                                            // Simple validation: check if it looks like JSON
                                                             val trimmed = input.trim()
                                                             (trimmed.startsWith("{") && trimmed.endsWith("}")) to invalidJsonFormat
                                                         } catch (e: Exception) {
@@ -2325,7 +2227,6 @@ fun SettingScreen(
                         title = stringResource(Res.string.use_ai_translation),
                         subtitle = stringResource(Res.string.use_ai_translation_description),
                         switch = (useAITranslation to { viewModel.setAITranslation(it) }),
-                        // Kilo translates with no key.
                         isEnable = isHasApiKey || aiProvider == DataStoreManager.AI_PROVIDER_KILO,
                     )
                 }
@@ -2333,8 +2234,6 @@ fun SettingScreen(
             item(key = "spotify") {
                 SettingGroup(title = stringResource(Res.string.spotify)) {
                     SettingItem(
-                        // The title follows the state: a row that still reads "Log in" while logged in
-                        // gives no clue that tapping it signs you out.
                         title =
                             if (spotifyLoggedIn) {
                                 stringResource(Res.string.log_out_from_spotify)
@@ -2369,9 +2268,6 @@ fun SettingScreen(
                         switch = (spotifyCanvas to { viewModel.setSpotifyCanvas(it) }),
                         isEnable = spotifyLoggedIn,
                     )
-                    // Sits with the canvas because it replaces it, but carries no isEnable: the two
-                    // rows above need a Spotify session and this one needs no account at all, so
-                    // gating it on spotifyLoggedIn would lock it away from the users it works for.
                     SettingItem(
                         title = stringResource(Res.string.enable_animated_artwork),
                         subtitle = stringResource(Res.string.animated_artwork_info),
@@ -2412,8 +2308,6 @@ fun SettingScreen(
                     )
                 }
             }
-            // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
-            // build whose local.properties has no key.
             if (viewModel.lastfmAvailable) {
                 item(key = "lastfm") {
                     SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
@@ -2449,7 +2343,6 @@ fun SettingScreen(
                     }
                 }
             }
-            // ListenBrainz needs no app credentials, so unlike Last.fm it shows in every build.
             item(key = "listenbrainz") {
                 SettingGroup(title = stringResource(Res.string.listenbrainz)) {
                     SettingItem(
@@ -2504,7 +2397,6 @@ fun SettingScreen(
             item(key = "sponsor_block") {
                 SettingGroup(
                     title = stringResource(Res.string.sponsorBlock),
-                    // The project's note sits under the card, where a grouped list keeps its explanations.
                     footer = {
                         val beforeUrl = stringResource(Res.string.sponsor_block_intro).substringBefore("https://sponsor.ajay.app/")
                         val afterUrl = stringResource(Res.string.sponsor_block_intro).substringAfter("https://sponsor.ajay.app/")
@@ -2672,7 +2564,6 @@ fun SettingScreen(
                                 )
                             },
                         )
-                        // The usage bar and its legend answer no search; they show with the whole group only.
                         if (LocalSettingSearch.current.isEmpty()) {
                             Box(
                                 Modifier.padding(
@@ -2914,7 +2805,6 @@ fun SettingScreen(
                         subtitle = stringResource(Res.string.backup_downloaded_description),
                         switch = (backupDownloaded to { viewModel.setBackupDownloaded(it) }),
                     )
-                    // Auto Backup (Android and iOS)
                     if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
                         SettingItem(
                             title = stringResource(Res.string.auto_backup),
@@ -3061,7 +2951,6 @@ fun SettingScreen(
                         subtitle = stringResource(Res.string.auto_check_for_update_description),
                         switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
                     )
-                    // Only builds that can report have the switch: FOSS installs no sink.
                     if (Telemetry.isAvailable) {
                         SettingItem(
                             title = stringResource(Res.string.usage_statistics),
@@ -3075,7 +2964,7 @@ fun SettingScreen(
                             if (updateChannel == DataStoreManager.FDROID) {
                                 "F-Droid"
                             } else {
-                                "SimpMusic GitHub Release"
+                                "Spotify GitHub Release"
                             },
                         onClick = {
                             viewModel.setAlertData(
@@ -3086,7 +2975,7 @@ fun SettingScreen(
                                             listSelect =
                                                 listOf(
                                                     (updateChannel == DataStoreManager.FDROID) to "F-Droid",
-                                                    (updateChannel == DataStoreManager.GITHUB) to "SimpMusic GitHub Release",
+                                                    (updateChannel == DataStoreManager.GITHUB) to "Spotify GitHub Release",
                                                 ),
                                         ),
                                     confirm =
@@ -3094,7 +2983,7 @@ fun SettingScreen(
                                             viewModel.setUpdateChannel(
                                                 when (state.selectOne?.getSelected()) {
                                                     "F-Droid" -> DataStoreManager.FDROID
-                                                    "SimpMusic GitHub Release" -> DataStoreManager.GITHUB
+                                                    "Spotify GitHub Release" -> DataStoreManager.GITHUB
                                                     else -> DataStoreManager.GITHUB
                                                 },
                                             )
@@ -3113,16 +3002,9 @@ fun SettingScreen(
                     )
                     SettingItem(
                         title = stringResource(Res.string.author),
-                        subtitle = stringResource(Res.string.maxrave_dev),
+                        subtitle = "Darkout",
                         onClick = {
-                            uriHandler.openUri("https://github.com/maxrave-dev")
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.follow_me_on_x),
-                        subtitle = "@maxrave_dev",
-                        onClick = {
-                            uriHandler.openUri("https://x.com/maxrave_dev")
+                            uriHandler.openUri("https://github.com/darkout4")
                         },
                     )
                     SettingItem(
@@ -3226,8 +3108,6 @@ fun SettingScreen(
         )
     }
     if (showColorPickerDialog) {
-        // The primary colour of each music app, as its brand publishes it. Names are brand names and
-        // are not translated.
         val presetColors =
             listOf(
                 "FF1ED760" to "Spotify",
@@ -3246,7 +3126,6 @@ fun SettingScreen(
             title = { Text(text = stringResource(Res.string.custom_color), style = typo().titleSmall) },
             text = {
                 Column {
-                    // Four across: at five, a cell is too narrow for "SoundCloud" under its swatch.
                     presetColors.chunked(4).forEach { rowColors ->
                         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             rowColors.forEach { (hex, name) ->
@@ -3509,7 +3388,6 @@ fun SettingScreen(
     val alertData by viewModel.alertData.collectAsStateWithLifecycle()
     if (alertData != null) {
         val alertState = alertData ?: return
-        // AlertDialog
         AlertDialog(
             onDismissRequest = { viewModel.setAlertData(null) },
             title = {
@@ -3733,7 +3611,6 @@ fun SettingScreen(
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
             shape = RectangleShape,
         ) {
-            // Capture theme colors here: the ChipColors getters below run outside composition.
             val surfaceContainerHighestColor = MaterialTheme.colorScheme.surfaceContainerHighest
             val onSurfaceColor = MaterialTheme.colorScheme.onSurface
             LibrariesContainer(
@@ -3794,11 +3671,6 @@ fun SettingScreen(
         }
     }
 
-    // The pinned copy of the toolbar, frosted: the frost waits for the Devices group to go under it,
-    // because an always-on frost dimmed the glow behind the bar into a black band, which is exactly
-    // where the glow carries its colour.
-    // Captured outside the haze scope — HazeEffectScope is not composable (same move as
-    // AlbumScreen's mutedPaletteBg capture).
     val settingBarTint = MaterialTheme.colorScheme.background
     AnimatedVisibility(
         visible = showPinnedBar,
@@ -3807,18 +3679,11 @@ fun SettingScreen(
     ) {
         SettingTopBar(
             onBack = { navController.navigateUp() },
-            // The house recipe from AlbumScreen's bars, thinned: ultraThin's built-in tint stacked
-            // on this page's dark ground read as a solid lid. 0.3 keeps the blur doing the work and
-            // the tint only settling legibility.
             modifier = Modifier.hazeBlur(HazeInput.Sources(hazeState), barBlurStyle(settingBarTint, 0.3f)),
         )
     }
 }
 
-/**
- * The page's toolbar. Drawn twice, the way Playlist and Artist draw theirs: once inside the list,
- * where it scrolls away with the content, and once pinned above it.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingTopBar(
@@ -3854,12 +3719,6 @@ private fun SettingTopBar(
     )
 }
 
-/**
- * Progress and outcome of a playlist import.
- *
- * Only dismissible once the import has finished — cancelling mid-write would leave the database
- * half-populated with no way to tell the user which half.
- */
 @Composable
 private fun ImportProgressDialog(
     progress: ImportProgress,
@@ -3946,10 +3805,6 @@ private fun ImportProgressDialog(
     )
 }
 
-/**
- * Picks the AI model from the provider's own `GET /models` list, searchable since OpenRouter lists
- * hundreds. "Other…" types an ID by hand, and so does a provider with no list to give.
- */
 @Composable
 private fun AiModelPickerDialog(
     state: AiModelsState,
@@ -4069,12 +3924,6 @@ private fun AiModelRow(
     }
 }
 
-/**
- * The "Liquid glass look" slider, after iOS 27's Appearance › Liquid Glass: Clear on the left, Tinted
- * on the right, the middle the look glass always had. Dragging writes [LiquidGlassLook] at once, so the
- * glass on screen follows the thumb the way Apple's preview does; the value is stored on release.
- */
-/** How close to the middle the thumb has to come before it is pulled onto it. */
 private const val LIQUID_GLASS_SNAP = 0.04f
 
 @Composable
@@ -4088,7 +3937,6 @@ private fun LiquidGlassLookSlider(
         Slider(
             value = draft ?: stored,
             onValueChange = {
-                // The middle pulls the thumb in, so the default look is easy to land on again.
                 val snapped = if (abs(it - LiquidGlassLook.DEFAULT) < LIQUID_GLASS_SNAP) LiquidGlassLook.DEFAULT else it
                 draft = snapped
                 LiquidGlassLook.tint = snapped
