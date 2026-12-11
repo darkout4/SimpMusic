@@ -1,18 +1,18 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ElevatedFilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,15 +83,18 @@ fun ExpandableChip(
     val folded = !expanded && picked != null
     val active = expanded || picked != null
     val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val unselectedFill = if (isDark) Color(0xFF2A2A2A) else colorScheme.surfaceContainerHigh
+    val unselectedLabel = if (isDark) Color.White else colorScheme.onSurface
     val glassOn = LocalLiquidGlassEnabled.current
     val glassBackdrop = backdrop?.takeIf { glassOn }
 
     val primaryHct = colorScheme.primary.toHct()
     val foldedFill = Hct.from(primaryHct.hue, primaryHct.chroma, (primaryHct.tone - 20).coerceAtLeast(0.0)).toColor()
-    val fill by animateColorAsState(if (folded) foldedFill else Color(0xFF282828))
+    val fill by animateColorAsState(if (folded) foldedFill else unselectedFill)
     val outline by animateColorAsState(Color.Transparent)
-    val headFill by animateColorAsState(if (active) colorScheme.primary else Color(0xFF282828))
-    val headLabel by animateColorAsState(if (active) colorScheme.onPrimary else Color.White)
+    val headFill by animateColorAsState(if (active) colorScheme.primary else unselectedFill)
+    val headLabel by animateColorAsState(if (active) colorScheme.onPrimary else unselectedLabel)
 
     ChipFrame(isAnimated = isAnimated && picked != null) {
         Row(
@@ -129,8 +133,8 @@ fun ExpandableChip(
                         ChipBody(
                             text = option,
                             selected = false,
-                            containerColor = if (isPicked) colorScheme.onSurface.copy(alpha = 0.14f) else Color.Transparent,
-                            labelColor = if (isPicked) colorScheme.onSurface else colorScheme.onSurfaceVariant,
+                            containerColor = if (isPicked) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                            labelColor = if (isPicked) unselectedLabel else unselectedLabel.copy(alpha = 0.78f),
                             borderColor = Color.Transparent,
                             onClick = { onSelect(index) },
                         )
@@ -145,6 +149,7 @@ fun ExpandableChip(
                 ChipBody(
                     text = pickedLabel,
                     selected = false,
+                    containerColor = Color.Transparent,
                     labelColor = colorScheme.onPrimary,
                     borderColor = Color.Transparent,
                     onClick = { onExpandedChange(true) },
@@ -178,46 +183,57 @@ private fun ChipBody(
     borderColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = Color(0xFF282828),
-    labelColor: Color = Color.White,
+    containerColor: Color? = null,
+    labelColor: Color? = null,
     compact: Boolean = false,
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val defaultContainer = if (isDark) Color(0xFF2A2A2A) else MaterialTheme.colorScheme.surfaceContainerHigh
+    val defaultLabel = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface
+    val resolvedContainer =
+        if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            containerColor ?: defaultContainer
+        }
+    val resolvedLabel =
+        if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            labelColor ?: defaultLabel
+        }
+
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        ElevatedFilterChip(
-            modifier = if (compact) modifier.height(28.dp) else modifier.height(32.dp),
-            shape = CircleShape,
-            elevation = FilterChipDefaults.elevatedFilterChipElevation(elevation = 0.dp),
-            colors =
-                FilterChipDefaults.elevatedFilterChipColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.primary else containerColor,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    labelColor = labelColor,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            onClick = onClick,
-            label = {
-                Text(
-                    text,
-                    maxLines = 1,
-                    style =
-                        if (compact) {
-                            LocalTextStyle.current.copy(fontSize = 12.sp, lineHeight = 16.sp)
-                        } else {
-                            LocalTextStyle.current.copy(
-                                fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        },
-                )
-            },
-            border =
-                FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    selectedBorderColor = Color.Transparent,
-                    borderColor = Color.Transparent,
-                ),
-            selected = selected,
-        )
+        Box(
+            modifier =
+                modifier
+                    .height(if (compact) 28.dp else 32.dp)
+                    .clip(CircleShape)
+                    .background(resolvedContainer)
+                    .border(1.dp, borderColor, CircleShape)
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = if (compact) 12.dp else 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                maxLines = 1,
+                color = resolvedLabel,
+                style =
+                    if (compact) {
+                        LocalTextStyle.current.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        )
+                    } else {
+                        LocalTextStyle.current.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        )
+                    },
+            )
+        }
     }
 }
