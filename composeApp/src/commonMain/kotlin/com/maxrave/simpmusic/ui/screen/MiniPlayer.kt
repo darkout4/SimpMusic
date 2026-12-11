@@ -85,6 +85,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -164,6 +165,7 @@ fun MiniPlayer(
     onOpenFullscreenLyrics: () -> Unit = {},
     isVisible: Boolean = true,
     navController: NavController? = null,
+    compactSidebar: Boolean = false,
 ) {
     val isLiquidGlassEnabled by sharedViewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
@@ -287,10 +289,12 @@ fun MiniPlayer(
 
     if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
         var showOutputSheet by rememberSaveable { mutableStateOf(false) }
-        val miniPlayerShape = RoundedCornerShape(8.dp)
+        val miniPlayerShape = RoundedCornerShape(6.dp)
         val cardColor =
             if (useGlassSurface) {
                 Color.Transparent
+            } else if (compactSidebar) {
+                if (isDarkTheme) Color(0xFF121212) else MaterialTheme.colorScheme.surfaceContainerHigh
             } else if (isDarkTheme) {
                 animatedMiniColor
             } else {
@@ -355,19 +359,20 @@ fun MiniPlayer(
                             },
                     ),
         ) {
-            Box(modifier = Modifier.fillMaxHeight()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 8.dp),
-                ) {
-                    Box(modifier = Modifier.weight(1F)) {
+            if (compactSidebar) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier =
                                 Modifier
+                                    .fillMaxWidth()
                                     .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                                     .pointerInput(Unit) {
                                         detectHorizontalDragGestures(
@@ -379,26 +384,23 @@ fun MiniPlayer(
                                                 coroutineScope.launch {
                                                     change.consume()
                                                     offsetX.animateTo(offsetX.value + dragAmount * 2)
-                                                    Logger.w("MiniPlayer", "Dragged ${offsetX.value}")
                                                 }
                                             },
                                             onDragCancel = {
-                                                Logger.w("MiniPlayer", "Drag Cancelled")
                                                 coroutineScope.launch {
-                                                    if (offsetX.value > 200) {
+                                                    if (offsetX.value > 120) {
                                                         sharedViewModel.onUIEvent(UIEvent.Previous)
-                                                    } else if (offsetX.value < -120) {
+                                                    } else if (offsetX.value < -100) {
                                                         sharedViewModel.onUIEvent(UIEvent.Next)
                                                     }
                                                     offsetX.animateTo(0f)
                                                 }
                                             },
                                             onDragEnd = {
-                                                Logger.w("MiniPlayer", "Drag Ended")
                                                 coroutineScope.launch {
-                                                    if (offsetX.value > 200) {
+                                                    if (offsetX.value > 120) {
                                                         sharedViewModel.onUIEvent(UIEvent.Previous)
-                                                    } else if (offsetX.value < -120) {
+                                                    } else if (offsetX.value < -100) {
                                                         sharedViewModel.onUIEvent(UIEvent.Next)
                                                     }
                                                     offsetX.animateTo(0f)
@@ -425,80 +427,230 @@ fun MiniPlayer(
                                 contentScale = ContentScale.Crop,
                                 modifier =
                                     Modifier
-                                        .size(40.dp)
+                                        .size(36.dp)
                                         .clip(ArtworkShape),
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            AnimatedContent(
-                                targetState = songEntity,
-                                modifier = Modifier.weight(1F).fillMaxHeight(),
-                                contentAlignment = Alignment.CenterStart,
-                                transitionSpec = {
-                                    if (targetState != initialState) {
-                                        (
-                                            slideInHorizontally { width ->
-                                                width
-                                            } + fadeIn()
-                                        ).togetherWith(
-                                            slideOutHorizontally { width -> +width } + fadeOut(),
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text(
+                                    text = (songEntity?.title ?: "").toString(),
+                                    style = typo().titleSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                                    color = textColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .titleMarquee(
+                                                iterations = Int.MAX_VALUE,
+                                                animationMode = MarqueeAnimationMode.Immediately,
+                                            ).focusable(),
+                                )
+                                Text(
+                                    text = (songEntity?.artistName?.connectArtists() ?: ""),
+                                    style = typo().bodySmall.copy(fontSize = 11.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color =
+                                        if (useGlassSurface || isDarkTheme) {
+                                            textColor.copy(alpha = 0.72f)
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .titleMarquee(
+                                                iterations = Int.MAX_VALUE,
+                                                animationMode = MarqueeAnimationMode.Immediately,
+                                            ).focusable(),
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(
+                                onClick = { showOutputSheet = true },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = SimpIcons.Headphones,
+                                    contentDescription = stringResource(Res.string.audio_output),
+                                    tint = if (castState.isRemote) favoriteColor else textColor.copy(alpha = 0.78f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Box(
+                                modifier = Modifier.size(34.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Crossfade(targetState = loading, label = "sidebarLoading") {
+                                    if (it) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            color = textColor,
+                                            strokeWidth = 2.dp,
                                         )
                                     } else {
-                                        (
-                                            slideInHorizontally { width ->
-                                                +width
-                                            } + fadeIn()
-                                        ).togetherWith(
-                                            slideOutHorizontally { width -> width } + fadeOut(),
-                                        )
-                                    }.using(
-                                        SizeTransform(clip = false),
-                                    )
-                                },
-                            ) { target ->
-                                if (target != null) {
-                                    Column(
+                                        PlayPauseButton(
+                                            isPlaying = isPlaying,
+                                            modifier = Modifier.size(34.dp),
+                                            tint = textColor,
+                                        ) {
+                                            sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                                        }
+                                    }
+                                }
+                            }
+                            HeartCheckBox(checked = liked, size = 28, tint = textColor) {
+                                sharedViewModel.onUIEvent(UIEvent.ToggleLike)
+                            }
+                        }
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .wrapContentSize(Alignment.Center)
+                                .padding(horizontal = 6.dp)
+                                .align(Alignment.BottomCenter),
+                    ) {
+                        LeftToRight {
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(2.dp),
+                                color = textColor,
+                                trackColor = textColor.copy(alpha = 0.25f),
+                                strokeCap = StrokeCap.Round,
+                                drawStopIndicator = {},
+                            )
+                        }
+                    }
+                }
+            } else {
+                Box(modifier = Modifier.fillMaxHeight()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp),
+                    ) {
+                        Box(modifier = Modifier.weight(1F)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier =
+                                    Modifier
+                                        .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                                        .pointerInput(Unit) {
+                                            detectHorizontalDragGestures(
+                                                onDragStart = {},
+                                                onHorizontalDrag = {
+                                                    change: PointerInputChange,
+                                                    dragAmount: Float,
+                                                    ->
+                                                    coroutineScope.launch {
+                                                        change.consume()
+                                                        offsetX.animateTo(offsetX.value + dragAmount * 2)
+                                                        Logger.w("MiniPlayer", "Dragged ${offsetX.value}")
+                                                    }
+                                                },
+                                                onDragCancel = {
+                                                    Logger.w("MiniPlayer", "Drag Cancelled")
+                                                    coroutineScope.launch {
+                                                        if (offsetX.value > 200) {
+                                                            sharedViewModel.onUIEvent(UIEvent.Previous)
+                                                        } else if (offsetX.value < -120) {
+                                                            sharedViewModel.onUIEvent(UIEvent.Next)
+                                                        }
+                                                        offsetX.animateTo(0f)
+                                                    }
+                                                },
+                                                onDragEnd = {
+                                                    Logger.w("MiniPlayer", "Drag Ended")
+                                                    coroutineScope.launch {
+                                                        if (offsetX.value > 200) {
+                                                            sharedViewModel.onUIEvent(UIEvent.Previous)
+                                                        } else if (offsetX.value < -120) {
+                                                            sharedViewModel.onUIEvent(UIEvent.Next)
+                                                        }
+                                                        offsetX.animateTo(0f)
+                                                    }
+                                                },
+                                            )
+                                        },
+                            ) {
+                                AsyncImage(
+                                    model =
+                                        ImageRequest
+                                            .Builder(LocalPlatformContext.current)
+                                            .data(songEntity?.thumbnails)
+                                            .crossfade(550)
+                                            .build(),
+                                    onSuccess = { result ->
+                                        coroutineScope.launch {
+                                            paletteState.generate(result.result.image.toImageBitmap())
+                                        }
+                                    },
+                                    placeholder = rememberHolderPainter(),
+                                    error = rememberHolderPainter(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier =
                                         Modifier
-                                            .wrapContentHeight()
-                                            .align(Alignment.CenterVertically),
-                                    ) {
-                                        Text(
-                                            text = (songEntity?.title ?: "").toString(),
-                                            style = typo().titleSmall,
-                                            color = textColor,
-                                            maxLines = 1,
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .wrapContentHeight(
-                                                        align = Alignment.CenterVertically,
-                                                    ).titleMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                    ).focusable(),
+                                            .size(40.dp)
+                                            .clip(ArtworkShape),
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                AnimatedContent(
+                                    targetState = songEntity,
+                                    modifier = Modifier.weight(1F).fillMaxHeight(),
+                                    contentAlignment = Alignment.CenterStart,
+                                    transitionSpec = {
+                                        if (targetState != initialState) {
+                                            (
+                                                slideInHorizontally { width ->
+                                                    width
+                                                } + fadeIn()
+                                            ).togetherWith(
+                                                slideOutHorizontally { width -> +width } + fadeOut(),
+                                            )
+                                        } else {
+                                            (
+                                                slideInHorizontally { width ->
+                                                    +width
+                                                } + fadeIn()
+                                            ).togetherWith(
+                                                slideOutHorizontally { width -> width } + fadeOut(),
+                                            )
+                                        }.using(
+                                            SizeTransform(clip = false),
                                         )
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
-                                                ExplicitBadge(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(18.dp)
-                                                            .padding(end = 4.dp)
-                                                            .weight(1f),
-                                                )
-                                            }
+                                    },
+                                ) { target ->
+                                    if (target != null) {
+                                        Column(
+                                            Modifier
+                                                .wrapContentHeight()
+                                                .align(Alignment.CenterVertically),
+                                            verticalArrangement = Arrangement.Center,
+                                        ) {
                                             Text(
-                                                text = (songEntity?.artistName?.connectArtists() ?: ""),
-                                                style = typo().bodySmall,
+                                                text = (songEntity?.title ?: "").toString(),
+                                                style = typo().titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                                                color = textColor,
                                                 maxLines = 1,
-                                                color =
-                                                    if (useGlassSurface || isDarkTheme) {
-                                                        textColor.copy(alpha = 0.72f)
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    },
                                                 modifier =
                                                     Modifier
-                                                        .weight(1f)
+                                                        .fillMaxWidth()
                                                         .wrapContentHeight(
                                                             align = Alignment.CenterVertically,
                                                         ).titleMarquee(
@@ -506,74 +658,105 @@ fun MiniPlayer(
                                                             animationMode = MarqueeAnimationMode.Immediately,
                                                         ).focusable(),
                                             )
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
+                                                    ExplicitBadge(
+                                                        modifier =
+                                                            Modifier
+                                                                .size(18.dp)
+                                                                .padding(end = 4.dp)
+                                                                .weight(1f),
+                                                    )
+                                                }
+                                                Text(
+                                                    text = (songEntity?.artistName?.connectArtists() ?: ""),
+                                                    style = typo().bodySmall.copy(fontSize = 11.5.sp),
+                                                    maxLines = 1,
+                                                    color =
+                                                        if (useGlassSurface || isDarkTheme) {
+                                                            textColor.copy(alpha = 0.72f)
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        },
+                                                    modifier =
+                                                        Modifier
+                                                            .weight(1f)
+                                                            .wrapContentHeight(
+                                                                align = Alignment.CenterVertically,
+                                                            ).titleMarquee(
+                                                                iterations = Int.MAX_VALUE,
+                                                                animationMode = MarqueeAnimationMode.Immediately,
+                                                            ).focusable(),
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    IconButton(
-                        onClick = { showOutputSheet = true },
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(
-                            imageVector = SimpIcons.Headphones,
-                            contentDescription = stringResource(Res.string.audio_output),
-                            tint = if (castState.isRemote) favoriteColor else textColor.copy(alpha = 0.78f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    HeartCheckBox(checked = liked, size = 30, tint = textColor) {
-                        sharedViewModel.onUIEvent(UIEvent.ToggleLike)
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier.size(36.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Crossfade(targetState = loading, label = "") {
-                            if (it) {
-                                Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        color = textColor,
-                                        strokeWidth = 2.5.dp,
-                                    )
-                                }
-                            } else {
-                                PlayPauseButton(
-                                    isPlaying = isPlaying,
-                                    modifier = Modifier.size(36.dp),
-                                    tint = textColor,
-                                ) {
-                                    sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        IconButton(
+                            onClick = { showOutputSheet = true },
+                            modifier = Modifier.size(34.dp),
+                        ) {
+                            Icon(
+                                imageVector = SimpIcons.Headphones,
+                                contentDescription = stringResource(Res.string.audio_output),
+                                tint = if (castState.isRemote) favoriteColor else textColor.copy(alpha = 0.78f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        HeartCheckBox(checked = liked, size = 30, tint = textColor) {
+                            sharedViewModel.onUIEvent(UIEvent.ToggleLike)
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier.size(36.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Crossfade(targetState = loading, label = "") {
+                                if (it) {
+                                    Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            color = textColor,
+                                            strokeWidth = 2.5.dp,
+                                        )
+                                    }
+                                } else {
+                                    PlayPauseButton(
+                                        isPlaying = isPlaying,
+                                        modifier = Modifier.size(36.dp),
+                                        tint = textColor,
+                                    ) {
+                                        sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                                    }
                                 }
                             }
                         }
+                        Spacer(modifier = Modifier.width(4.dp))
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                Box(
-                    modifier =
-                        Modifier
-                            .wrapContentSize(Alignment.Center)
-                            .padding(horizontal = 8.dp)
-                            .align(Alignment.BottomCenter),
-                ) {
-                    LeftToRight {
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(2.dp),
-                            color = textColor,
-                            trackColor = textColor.copy(alpha = 0.25f),
-                            strokeCap = StrokeCap.Round,
-                            drawStopIndicator = {},
-                        )
+                    Box(
+                        modifier =
+                            Modifier
+                                .wrapContentSize(Alignment.Center)
+                                .padding(horizontal = 8.dp)
+                                .align(Alignment.BottomCenter),
+                    ) {
+                        LeftToRight {
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(2.dp),
+                                color = textColor,
+                                trackColor = textColor.copy(alpha = 0.25f),
+                                strokeCap = StrokeCap.Round,
+                                drawStopIndicator = {},
+                            )
+                        }
                     }
                 }
             }
