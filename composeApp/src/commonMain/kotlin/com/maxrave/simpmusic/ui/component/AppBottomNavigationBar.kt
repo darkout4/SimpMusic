@@ -4,7 +4,6 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -28,10 +27,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -42,16 +43,13 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.maxrave.simpmusic.extension.greyScale
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.theme.typo
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import simpmusic.composeapp.generated.resources.*
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
@@ -113,7 +111,8 @@ fun AppBottomNavigationBar(
         }
     }
 
-    val barBaseColor = MaterialTheme.colorScheme.background
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val barBaseColor = if (isDark) Color.Black else MaterialTheme.colorScheme.background
     Box(
         modifier =
             Modifier
@@ -122,8 +121,8 @@ fun AppBottomNavigationBar(
                     Brush.verticalGradient(
                         colors =
                             listOf(
-                                barBaseColor.copy(alpha = 0.88f),
-                                barBaseColor.copy(alpha = 0.98f),
+                                barBaseColor.copy(alpha = 0.85f),
+                                barBaseColor.copy(alpha = 0.96f),
                                 barBaseColor,
                             ),
                     ),
@@ -133,16 +132,17 @@ fun AppBottomNavigationBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(58.dp),
+                    .height(56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             bottomNavScreens.forEach { screen ->
                 val selected = selectedIndex == screen.ordinal
                 val contentColor =
-                    if (selected) {
-                        MaterialTheme.colorScheme.onBackground
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    when {
+                        selected && isDark -> Color.White
+                        selected -> MaterialTheme.colorScheme.onBackground
+                        isDark -> Color(0xFFB3B3B3)
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 Column(
                     modifier =
@@ -171,6 +171,7 @@ fun AppBottomNavigationBar(
                             ),
                         color = contentColor,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -417,57 +418,80 @@ fun AppNavigationRail(
             selectedIndex = BottomNavScreen.Home.ordinal
         }
     }
-    NavigationRail(containerColor = Color.Transparent) {
-        Spacer(Modifier.height(16.dp))
-        Image(
-            painter = painterResource(Res.drawable.circle_app_icon),
-            contentDescription = null,
-            modifier =
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .size(48.dp),
-        )
-        Spacer(Modifier.weight(1f))
-        bottomNavScreens.forEach { screen ->
-            NavigationRailItem(
-                icon = screen.icon,
-                label = {
-                    Text(
-                        stringResource(screen.title),
-                        style =
-                            if (selectedIndex == screen.ordinal) {
-                                typo().bodySmall
-                            } else {
-                                typo().bodySmall.greyScale()
-                            },
-                    )
-                },
-                selected = selectedIndex == screen.ordinal,
-                onClick = {
-                    if (selectedIndex == screen.ordinal) {
-                        if (currentBackStackEntry?.destination?.hierarchy?.any {
-                                it.hasRoute(screen.destination::class)
-                            } == true
-                        ) {
-                            reloadDestinationIfNeeded(
-                                screen.destination::class,
-                            )
-                        } else {
-                            navController.navigate(screen.destination)
-                        }
-                    } else {
-                        selectedIndex = screen.ordinal
-                        navController.navigate(screen.destination) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
-                },
-            )
+    val selectTab: (BottomNavScreen) -> Unit = { screen ->
+        if (selectedIndex == screen.ordinal) {
+            if (currentBackStackEntry?.destination?.hierarchy?.any {
+                    it.hasRoute(screen.destination::class)
+                } == true
+            ) {
+                reloadDestinationIfNeeded(screen.destination::class)
+            } else {
+                navController.navigate(screen.destination)
+            }
+        } else {
+            selectedIndex = screen.ordinal
+            navController.navigate(screen.destination) {
+                popUpTo(navController.graph.startDestinationId) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
         }
-        Spacer(Modifier.height(32.dp))
+    }
+
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val railBackground = if (isDark) Color.Black else MaterialTheme.colorScheme.surface
+    Column(
+        modifier =
+            Modifier
+                .width(184.dp)
+                .fillMaxHeight()
+                .background(railBackground)
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                ).padding(horizontal = 12.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        bottomNavScreens.forEach { screen ->
+            val selected = selectedIndex == screen.ordinal
+            val contentColor =
+                when {
+                    selected && isDark -> Color.White
+                    selected -> MaterialTheme.colorScheme.onBackground
+                    isDark -> Color(0xFFB3B3B3)
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            selectTab(screen)
+                        }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                    screen.icon()
+                }
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = stringResource(screen.title),
+                    style =
+                        typo().bodyMedium.copy(
+                            fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
