@@ -217,7 +217,7 @@ import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.what_is_best_choice_today
 import simpmusic.composeapp.generated.resources.workout
 
-private val HomeGlowOverflow = 140.dp
+private val HomeGlowOverflow = 64.dp
 
 private val homeMoods =
     listOf(
@@ -281,10 +281,10 @@ fun HomeScreen(
         if (getPlatform() == Platform.Desktop) {
             if (isLightTheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
         } else {
-            backgroundColor
+            if (isLightTheme) backgroundColor else Color(0xFF121212)
         }
     var topHeaderColor by remember {
-        mutableStateOf(backgroundColor)
+        mutableStateOf(pageBackground)
     }
     val animatedColor by animateColorAsState(topHeaderColor, tween(500), label = "HomeHeaderGlow")
     val mainHomeThumbnail by viewModel.mainHomeThumbnail.collectAsStateWithLifecycle()
@@ -293,8 +293,8 @@ fun HomeScreen(
     val networkLoader = rememberNetworkLoader(HttpClient(CIO))
     val dominantColorState =
         rememberDominantColorState(
-            defaultColor = backgroundColor,
-            defaultOnColor = backgroundColor,
+            defaultColor = pageBackground,
+            defaultOnColor = pageBackground,
             loader = networkLoader,
         )
 
@@ -306,7 +306,7 @@ fun HomeScreen(
 
     LaunchedEffect(dominantColorState, isLightTheme) {
         snapshotFlow { dominantColorState.color }.collect {
-            topHeaderColor = if (isLightTheme) lerp(it, Color.White, 0.85f) else it.rgbFactor(0.3f)
+            topHeaderColor = if (isLightTheme) lerp(it, Color.White, 0.85f) else it.rgbFactor(0.15f)
         }
     }
 
@@ -321,7 +321,7 @@ fun HomeScreen(
         derivedStateOf { scrollState.firstVisibleItemIndex == 0 && scrollState.firstVisibleItemScrollOffset == 0 }
     }
     val hazeState = rememberHazeState()
-    val chipBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val chipBackdrop = rememberBackdrop(pageBackground)
 
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.firstVisibleItemIndex }
@@ -431,7 +431,7 @@ fun HomeScreen(
         )
     }
 
-    Box {
+    Box(modifier = Modifier.background(pageBackground)) {
         PullToRefreshBox(
             modifier =
                 Modifier
@@ -531,22 +531,24 @@ fun HomeScreen(
                                     if (index == 0) {
                                         Spacer(
                                             Modifier.height(
-                                                with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
+                                                with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 4.dp,
                                             ),
                                         )
-                                        // Grelha 2 colunas x 3 linhas de acesso rápido estilo Spotify
-                                        val quickItems = remember(homeShelves) {
-                                            homeShelves.flatMap { it.contents.filterNotNull() }
-                                                .distinctBy { it.videoId ?: it.playlistId ?: it.browseId ?: it.title }
-                                                .take(6)
-                                        }
+                                        // Grelha de acesso rápido estilo Spotify (2x4 em vertical / 4x2 em horizontal)
+                                        val quickItems =
+                                            remember(homeShelves) {
+                                                homeShelves
+                                                    .flatMap { it.contents.filterNotNull() }
+                                                    .distinctBy { it.videoId ?: it.playlistId ?: it.browseId ?: it.title }
+                                                    .take(8)
+                                            }
                                         if (quickItems.size >= 2) {
                                             SpotifyQuickAccessGrid(
                                                 items = quickItems,
                                                 navController = navController,
                                                 viewModel = viewModel,
                                             )
-                                            Spacer(Modifier.height(16.dp))
+                                            Spacer(Modifier.height(12.dp))
                                         }
                                     }
                                     if (getPlatform() != Platform.Android) Spacer(modifier = Modifier.height(8.dp))
@@ -771,10 +773,10 @@ fun HomeScreen(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(56.dp),
+                            .height(52.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.padding(start = 16.dp, end = 8.dp)) {
+                    Box(Modifier.padding(start = 15.dp, end = 8.dp)) {
                         HomeAccountButton(
                             accountName = accountInfo?.first,
                             thumbnailUrl = accountInfo?.second,
@@ -794,12 +796,12 @@ fun HomeScreen(
                                     .mouseDragScroll(chipRowState)
                                     .horizontalScroll(chipRowState)
                                     .widthIn(min = maxWidth)
-                                    .padding(end = if (createPinned) 0.dp else 16.dp),
+                                    .padding(end = if (createPinned) 0.dp else 15.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Chip(
@@ -831,7 +833,7 @@ fun HomeScreen(
                         }
                     }
                     if (createPinned) {
-                        Box(Modifier.padding(start = 8.dp, end = 16.dp)) { createActions() }
+                        Box(Modifier.padding(start = 8.dp, end = 15.dp)) { createActions() }
                     }
                 }
             }
@@ -904,7 +906,7 @@ private fun HomeAccountButton(
         AccountAvatar(
             signedIn = signedIn,
             thumbnailUrl = thumbnailUrl,
-            size = 44.dp,
+            size = 34.dp,
             contentDescription = displayName,
             modifier = Modifier.clickable { menuOpen = true },
         )
