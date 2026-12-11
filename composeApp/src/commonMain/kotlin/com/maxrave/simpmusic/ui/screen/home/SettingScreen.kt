@@ -3658,16 +3658,17 @@ fun SettingScreen(
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     ) {
                                         coroutineScope.launch {
-                                        sheetState.hide()
-                                        showThirdPartyLibraries = false
+                                            sheetState.hide()
+                                            showThirdPartyLibraries = false
+                                        }
                                     }
                                 }
-                            }
-                        },
-                    )
-                }
-            },
-        )
+                            },
+                        )
+                    }
+                },
+            )
+        }
     }
 
     val settingBarTint = MaterialTheme.colorScheme.background
