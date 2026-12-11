@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,8 +41,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -58,12 +57,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -1228,36 +1231,59 @@ fun MoodMomentAndGenreHomeItem(
     fillMaxWidth: Boolean = false,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
-        elevation =
-            CardDefaults.cardElevation(
-                defaultElevation = 6.dp,
-            ),
-        onClick = onClick,
-        shape = RoundedCornerShape(5.dp),
+    val rawColor = Color(stripeColor)
+    val baseColor =
+        if (rawColor.luminance() > 0.35f) {
+            lerp(rawColor, Color.Black, 0.38f)
+        } else if (rawColor.luminance() < 0.05f) {
+            Color(0xFF282828)
+        } else {
+            rawColor
+        }
+    val darkerColor = lerp(baseColor, Color.Black, 0.28f)
+
+    Box(
         modifier =
-            (if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp))
-                .height(50.dp)
-                .padding(8.dp),
+            (if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(164.dp))
+                .height(88.dp)
+                .padding(4.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(baseColor, darkerColor),
+                    ),
+                ).clickable(onClick = onClick),
     ) {
-        Row {
-            Box(
+        Box(
+            modifier =
                 Modifier
-                    .width(10.dp)
-                    .height(64.dp)
-                    .background(Color(stripeColor)),
-            )
-            Text(
-                text = title,
-                style = typo().titleSmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface,
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 8.dp, y = 8.dp)
+                    .size(46.dp)
+                    .rotate(24f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.CenterVertically),
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.22f)),
             )
         }
+        Text(
+            text = title,
+            style = typo().titleSmall.copy(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier =
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, top = 12.dp, end = 34.dp),
+        )
     }
 }
 
